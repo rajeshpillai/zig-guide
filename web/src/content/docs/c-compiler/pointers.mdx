@@ -1,0 +1,140 @@
+---
+title: Types, Pointers and Arrays
+description: Each expression gets a type. An int is 4 bytes and a pointer is 8. The expression p + 1 moves by one element. The compiler refuses an expression whose types do not fit.
+section: A C Compiler
+order: 3
+---
+
+import Playground from "../../../components/Playground.astro";
+import SnippetSource from "../../../components/SnippetSource.astro";
+
+The compiler of the [last chapter](/learn/c-compiler/functions/) has one kind of
+value: 8 bytes. Real C has more, and the kind of a value changes the
+instructions that use it:
+
+- A load of an `int` reads 4 bytes. A load of a pointer reads 8.
+- `p + 1` adds 1 if `p` is an int, and adds 4 if `p` points at an `int`.
+- `*x` is correct for a pointer and is an error for an `int`.
+
+So the parser now computes a **type** for every expression, at the same time as
+it writes the code. This chapter has three types, and a type can contain a type:
+
+| Type | Size | Example |
+| --- | --- | --- |
+| `int` | 4 bytes | `int x;` |
+| pointer to T | 8 bytes | `int *p;` `int **pp;` |
+| array of N T | N times the size of T | `int a[10];` is 40 bytes |
+
+## The program
+
+<Playground name="31-c-compiler.pointers" />
+
+## What just happened
+
+**`x` takes 4 bytes, and `p` starts at a multiple of 8.** In the first program,
+`x` is at `[rbp-4]` and `p` is at `[rbp-16]`. An `int` must start at a multiple
+of 4, and a pointer at a multiple of 8. So the compiler left 4 bytes empty
+between them.
+
+**Each load and each store has the size of its type.** For `int`:
+
+```
+mov dword ptr [rdi], eax
+movsxd rax, dword ptr [rax]
+```
+
+`dword ptr` means 4 bytes. The store writes `eax`, the low 32 bits of `rax`. The
+load uses `movsxd`, which reads 4 bytes and fills the upper 32 bits of `rax`
+with copies of the sign bit. So a negative `int` is still negative as a 64-bit
+value. A pointer uses a plain `mov` of 8 bytes.
+
+**`&x` and `*p` write almost no code.** The compiler already handles an address
+before a value: a variable starts as `lea rax, [rbp-4]`. So:
+
+- `&x` keeps that address, and does not load. Only the type changes, from `int`
+  to pointer to `int`.
+- `*p` loads the value of `p`. That value is an address, and the compiler treats
+  it as the address of an `int`. A later load or store then uses it.
+
+<SnippetSource name="31-c-compiler.pointers" decl="unary" />
+
+**`sizeof` runs nothing.** The compiler parses the operand to learn its type,
+throws away the code that it wrote, and writes one `mov`. That is also the C
+rule: `sizeof` does not compute its operand. `sizeof a` is 40, the whole array.
+`sizeof (p + 1)` is 8, because the type of `p + 1` is a pointer.
+
+**An array becomes a pointer, nearly always.** In most expressions, the name `a`
+becomes the address of its first element, with the type pointer to `int`. C
+calls this **decay**, and the compiler does it in `rvalue`: an array is the one
+type that it does not load. In this compiler, two operators see the array
+itself, and the table shows both. `sizeof a` is 40 and not 8. `&a` is a pointer
+to the whole array, and its size is 8.
+
+**`p + 7` adds 28 bytes.** In the third program, the compiler wrote
+`imul rdi, 4` before the add. Pointer arithmetic counts elements, so the
+compiler multiplies by the size of the element. `p - a` does the reverse: it
+subtracts the two addresses, 28 bytes, and divides by 4. The result is 7.
+
+**`a[i]` is `*(a + i)`.** The C standard defines the brackets in this way, and
+the compiler does the same: one add with scaling, then a dereference. So `sum`
+works with a pointer argument, and `main` passes an array. The call passes `a`
+as the address of `a[0]`, so `sum` reads the array of `main` in place, through
+its frame.
+
+**The overflow now gives a negative number.** The same addition that gave 0 in
+the first chapter now gives 1, because `a < 0` is true. The store keeps only the
+low 32 bits, and `movsxd` reads them back as -2,147,483,648. In C, this overflow
+has undefined behaviour. This compiler wraps, but a compiler that optimizes can
+assume that the overflow never happens, and give another answer.
+
+**After a call, the compiler extends `eax`.** A function returns an `int` in
+`eax`. The ABI does not say what the upper 32 bits of `rax` hold then. So after
+each `call`, the compiler writes `movsxd rax, eax`.
+
+**The types catch three mistakes.** `*x` with an `int` `x` has no address to
+use. `int *p = x;` puts an `int` where a pointer belongs. `a = b;` assigns to an
+array, which C does not allow. In each case, the compiler stops at the token
+that has the problem, and gives no assembly.
+
+## Check yourself
+
+`a` is `int a[10];`. The table says that `sizeof a[0]` is 4. What is
+`sizeof (a + 0)`, and why is it different from `sizeof a`?
+
+It is 8. `a + 0` is an add, so `a` decays to a pointer first, and the result is
+a pointer. Only `a` alone, directly under `sizeof`, keeps its array type.
+
+## If you know C
+
+Real C has many more types: `char`, `short`, `long`, `unsigned`, structs and
+function pointers. Each one adds sizes and conversions. Each one also uses the
+same mechanism as this chapter:
+
+- a type for each expression
+- a load and a store for each size
+- a scale for pointer arithmetic
+
+A `char` load uses `movsx` from 1 byte, as `movsxd` does from 4.
+
+C also converts some types without a word from the programmer. Many C compilers
+accept `int *p = x;` with a warning, not an error. GCC 14 made it an error by
+default. This compiler refuses it in every case.
+
+[Implement From Scratch](https://website-seven-murex-43.vercel.app/compiler-c)
+covers types, pointers and arrays in its C compiler, then tests the compiler
+with C programs.
+
+## Where this section ends
+
+The three chapters built a compiler from C text to x86-64 assembly:
+
+- Each expression leaves its value in `rax`, and the stack holds the left side
+  of each operator.
+- A call follows the System V ABI: six registers for arguments, `rax` for the
+  result, and `rsp` at a multiple of 16.
+- Types decide the size of each load and store, and the scale of each pointer
+  add.
+
+The [Tiny Language](/learn/tiny-lang/vm/) section runs its own bytecode on a
+virtual machine. This section writes for a real CPU, and its emulator plays that
+CPU in the page.

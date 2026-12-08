@@ -259,6 +259,24 @@ export const SECTIONS: Record<string, SectionMeta> = {
       "The receiver sets the window from its free buffer space. A slow reader can shut it to 0.",
     ],
   },
+  "c-compiler": {
+    seoTitle: "Write a C Compiler in Zig: x86-64 Assembly, the System V ABI and Pointers",
+    description:
+      "Compile a small part of C to real x86-64 assembly in Zig: expressions, a stack frame, " +
+      "control flow, calls under the System V ABI, and types with pointers and arrays.",
+    lede:
+      "A browser cannot run x86-64 code, so each program here has two parts. A " +
+      "compiler turns a small part of C into real x86-64 assembly, and an emulator " +
+      "runs that assembly in this page. The three chapters cover expressions and " +
+      "the stack frame, control flow and calls under the System V ABI, then types, " +
+      "pointers and arrays.",
+    takeaways: [
+      "A variable starts as an address. The compiler loads it only when the expression needs its value.",
+      "The System V ABI passes six arguments in registers, returns in `rax`, and needs `rsp` at a multiple of 16 at each call.",
+      "`p + 1` adds the size of one element, and `p - q` divides by it. The type of `p` decides both.",
+      "An array becomes a pointer in most expressions. `sizeof` and `&` see the whole array.",
+    ],
+  },
   browser: {
     seoTitle: "Build a Browser in Zig: Parse HTML, Match CSS, Lay Out, Render",
     description:

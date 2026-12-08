@@ -1,0 +1,86 @@
+int main() { return 2 + 3 * 4; }
+  .intel_syntax noprefix
+  .globl main
+main:
+  push rbp
+  mov rbp, rsp
+  sub rsp, 0
+  mov rax, 2
+  push rax
+  mov rax, 3
+  push rax
+  mov rax, 4
+  mov rdi, rax
+  pop rax
+  imul rax, rdi
+  mov rdi, rax
+  pop rax
+  add rax, rdi
+  jmp .L.return
+.L.return:
+  mov rsp, rbp
+  pop rbp
+  ret
+  main returned 14, after 18 instructions
+
+int main() { int a = 7; int b = a * 6; return b / 4 - (a - 10); }
+  .intel_syntax noprefix
+  .globl main
+main:
+  push rbp
+  mov rbp, rsp
+  sub rsp, 16
+  lea rax, [rbp-8]
+  push rax
+  mov rax, 7
+  pop rdi
+  mov [rdi], rax
+  lea rax, [rbp-16]
+  push rax
+  lea rax, [rbp-8]
+  mov rax, [rax]
+  push rax
+  mov rax, 6
+  mov rdi, rax
+  pop rax
+  imul rax, rdi
+  pop rdi
+  mov [rdi], rax
+  lea rax, [rbp-16]
+  mov rax, [rax]
+  push rax
+  mov rax, 4
+  mov rdi, rax
+  pop rax
+  cqo
+  idiv rdi
+  push rax
+  lea rax, [rbp-8]
+  mov rax, [rax]
+  push rax
+  mov rax, 10
+  mov rdi, rax
+  pop rax
+  sub rax, rdi
+  mov rdi, rax
+  pop rax
+  sub rax, rdi
+  jmp .L.return
+.L.return:
+  mov rsp, rbp
+  pop rbp
+  ret
+  main returned 13, after 42 instructions
+
+int main() { int x = -7; return (x / 2 == -3) + (x < 0) * 10; }
+  main returned 11, after 47 instructions
+
+int main() { int a; a = 2147483647; return a + 1 < 0; }
+  main returned 0, after 26 instructions
+
+int main() { return y; }
+  error at "y": this variable does not exist
+
+int main() { 3 = 4; return 0; }
+  error at "=": the left side of = is not a variable
+

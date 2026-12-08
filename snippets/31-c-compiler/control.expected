@@ -1,0 +1,109 @@
+1. loops
+int main() {
+  int sum = 0; int i;
+  for (i = 1; i <= 10; i = i + 1) sum = sum + i;
+  while (sum > 50) sum = sum - 7;
+  return sum;
+}
+  main returned 48, after 414 instructions
+
+2. six arguments, in six registers
+int digits(int a, int b, int c, int d, int e, int f) {
+  return a * 100000 + b * 10000 + c * 1000 + d * 100 + e * 10 + f;
+}
+int main() { return digits(1, 2, 3, 4, 5, 6); }
+  main returned 123456, after 96 instructions
+
+3. recursion
+int fib(int n) {
+  if (n < 2) return n;
+  return fib(n - 1) + fib(n - 2);
+}
+int main() { return fib(10); }
+  .intel_syntax noprefix
+  .globl fib
+fib:
+  push rbp
+  mov rbp, rsp
+  sub rsp, 16
+  mov [rbp-8], rdi
+  lea rax, [rbp-8]
+  mov rax, [rax]
+  push rax
+  mov rax, 2
+  mov rdi, rax
+  pop rax
+  cmp rax, rdi
+  setl al
+  movzx rax, al
+  cmp rax, 0
+  je .L.else.1
+  lea rax, [rbp-8]
+  mov rax, [rax]
+  jmp .L.return.fib
+  jmp .L.end.1
+.L.else.1:
+.L.end.1:
+  lea rax, [rbp-8]
+  mov rax, [rax]
+  push rax
+  mov rax, 1
+  mov rdi, rax
+  pop rax
+  sub rax, rdi
+  push rax
+  pop rdi
+  call fib
+  push rax
+  lea rax, [rbp-8]
+  mov rax, [rax]
+  push rax
+  mov rax, 2
+  mov rdi, rax
+  pop rax
+  sub rax, rdi
+  push rax
+  pop rdi
+  sub rsp, 8
+  call fib
+  add rsp, 8
+  mov rdi, rax
+  pop rax
+  add rax, rdi
+  jmp .L.return.fib
+.L.return.fib:
+  mov rsp, rbp
+  pop rbp
+  ret
+  .globl main
+main:
+  push rbp
+  mov rbp, rsp
+  sub rsp, 0
+  mov rax, 10
+  push rax
+  pop rdi
+  call fib
+  jmp .L.return.main
+.L.return.main:
+  mov rsp, rbp
+  pop rbp
+  ret
+  main returned 55, after 5840 instructions
+
+int fib(int n) {
+  if (n < 2) return n;
+  return fib(n - 1) + fib(n - 2);
+}
+int main() { return fib(20); }
+  main returned 6765, after 722402 instructions
+
+4. a call with one value on the stack, aligned and not
+int one() { return 1; }
+int main() { return 1 + one(); }
+  main returned 2, after 23 instructions
+
+int one() { return 1; }
+int main() { return 1 + one(); }
+  the emulator stopped: MisalignedCall, rsp = 65512, rsp % 16 = 8
+

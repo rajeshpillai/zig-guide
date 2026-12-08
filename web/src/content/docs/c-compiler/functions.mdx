@@ -1,0 +1,132 @@
+---
+title: Control Flow and Calls
+description: if, while and for become compares and jumps to labels. A call puts its arguments in six registers. The System V ABI also requires the stack at a multiple of 16 bytes.
+section: A C Compiler
+order: 2
+---
+
+import Playground from "../../../components/Playground.astro";
+import SnippetSource from "../../../components/SnippetSource.astro";
+
+The [last chapter](/learn/c-compiler/expressions/) compiled one function with no
+branches. This chapter adds the rest of what `fib` needs: `if`, loops, and calls
+to other functions. A function can also call itself.
+
+Calls are the part with rules. A function compiled by this compiler must be able
+to call a function compiled by GCC, and GCC's functions must be able to call it.
+Both sides follow one agreement: the **System V ABI** for x86-64, which Linux,
+the BSDs and macOS use. It says where the arguments go, where the result is, and
+what the stack must look like at a call.
+
+## The program
+
+<Playground name="31-c-compiler.control" />
+
+The compiler for this chapter imports the lexer and the emulator of the last
+chapter. The compiler itself is a new file, because almost every function gains
+a case.
+
+## What just happened
+
+**A loop is a compare and two jumps.** The loop of the first program has no
+special instruction. The compiler writes a label, the condition, and then:
+
+```
+cmp rax, 0
+je .L.end.1
+```
+
+`je` jumps when the last compare found two equal values. Here that means "the
+condition is 0, so it is false". At the end of the body, `jmp .L.begin.1`
+returns to the condition. Each loop and each `if` gets a new number, so the
+labels of two loops never clash.
+
+**The step of a `for` loop moves.** In `for (i = 1; i <= 10; i = i + 1)`, the
+step `i = i + 1` comes before the body in the source, but it must run after the
+body. The compiler writes the step into a second buffer, and copies it in after
+the body.
+
+**Six arguments went in six registers.** The ABI puts the first six integer
+arguments in `rdi`, `rsi`, `rdx`, `rcx`, `r8` and `r9`, in that order. The
+compiler computes each argument and pushes it. Then it pops them into the
+registers, the last one first. The function `digits` starts with a copy of each
+register into a variable of its frame:
+
+```
+mov [rbp-8], rdi
+mov [rbp-16], rsi
+```
+
+After that, the body uses `a` and `b` like any other variable. A seventh
+argument goes on the stack in the real ABI. This compiler refuses it.
+
+**The result is in `rax`.** The ABI returns an integer in `rax`. The expressions
+of the last chapter already leave each value in `rax`, so `return` needs nothing
+more than a jump to the epilogue.
+
+**`fib(10)` took 5,840 instructions, and `fib(20)` took 722,402.** Each call of
+`fib` makes two more calls, so the count grows by about 1.6 times for each step
+of `n`. Each call has its own stack frame, and so its own `n` at `[rbp-8]`. The
+`push rbp` of each call saves the frame of its caller, and the `pop rbp` of the
+epilogue puts it back.
+
+**Only one of the two calls in `fib` has `sub rsp, 8`.** Look at the assembly of
+`fib`:
+
+- For `fib(n - 1)`, the compiler pushed the argument and popped it into `rdi`.
+  Nothing else was on the stack, so `rsp` was at a multiple of 16.
+- For `fib(n - 2)`, the result of `fib(n - 1)` was still on the stack, the left
+  side of `+`. That push moved `rsp` by 8. So the compiler moved it 8 more
+  before the call, and back after it.
+
+<SnippetSource name="31-c-compiler.control" decl="call" />
+
+**Why 16?** The ABI requires `rsp` to be a multiple of 16 at each `call`
+instruction. The `call` then pushes the return address, so a function always
+starts with `rsp` 8 bytes past a multiple of 16. The `push rbp` of the prologue
+makes it a multiple of 16 again. Every frame size is a multiple of 16 too, so
+inside the body, only the compiler's own pushes move `rsp` off alignment. The
+compiler counts them in `depth`.
+
+The CPU itself does not check this rule. But code from a C compiler can depend
+on it. It can save a 16-byte register with `movaps`, an instruction that stops
+the program if its address is not a multiple of 16.
+
+**The emulator checks the rule.** Step 4 compiled the same program twice. The
+second time, the option `align_calls` was off. The left side `1` was on the
+stack at the call, and the emulator stopped: `rsp % 16 = 8`. On a real CPU, a
+call to `one` would work, because `one` uses no such instruction. A call to
+`printf` in the same place can fail.
+
+The emulator is stricter than the CPU, so that this mistake cannot pass a test
+by luck.
+
+## Check yourself
+
+In `return 1 + one();`, the compiler pushes `1` before the call. Suppose that
+the compiler computed the call first, and the `1` after it. Would the call still
+need `sub rsp, 8`?
+
+No. With the call first, nothing of the expression is on the stack at the call,
+so `depth` is even. C allows both orders. The standard does not say which side
+of `+` a program computes first, so a compiler can choose the order that costs
+less.
+
+## If you know C
+
+The ABI document, "System V Application Binary Interface, AMD64 Architecture
+Processor Supplement", states all of these rules. It also says which registers a
+called function must keep: `rbx`, `rbp` and `r12` to `r15`. This compiler uses
+only `rbp` of those, and the prologue and epilogue save and restore it. Every
+other register that it uses, a callee can change, so the compiler never keeps a
+value in a register across a call. It keeps it on the stack.
+
+Windows uses a different convention for x86-64. The first four arguments go in
+`rcx`, `rdx`, `r8` and `r9`, and the caller must also reserve 32 bytes of stack
+for the callee. Code from this compiler can call only functions that use the
+System V rules.
+
+[Implement From Scratch](https://website-seven-murex-43.vercel.app/compiler-c)
+covers statements, control flow, functions and calls in its C compiler.
+
+Next: [types, pointers and arrays](/learn/c-compiler/pointers/).

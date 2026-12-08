@@ -1,0 +1,142 @@
+---
+title: Expressions to x86-64
+description: A compiler for int main() with variables and arithmetic. It writes real x86-64 assembly, and an emulator in the same program runs that assembly in this page.
+section: A C Compiler
+order: 1
+---
+
+import Playground from "../../../components/Playground.astro";
+import SnippetSource from "../../../components/SnippetSource.astro";
+
+The [Tiny Language](/learn/tiny-lang/compiler/) section compiles to bytecode,
+for a virtual machine that it also writes. This section compiles a small part of
+C to the instructions of a real CPU: x86-64, the CPU of most desktop computers
+and servers.
+
+The output is **assembly text**. An assembler turns each instruction line of it
+into the bytes of one machine instruction. Assembly is the last step that a
+person can read, so it is the right output for a compiler that people study. GCC
+and Clang show their own assembly with the `-S` option.
+
+## How this page runs machine code
+
+A browser cannot run x86-64 code. So each program in this section has two parts:
+
+1. The **compiler** writes x86-64 assembly text, as a real compiler does.
+2. An **emulator** reads the same text and runs it, one instruction at a time.
+   It knows 23 instructions: the ones that these compilers write. It refuses any
+   other instruction.
+
+The emulator is what the page runs and what CI checks every night. On
+2026-12-08, the assembly of every program in this section also went through
+`zig cc` on an x86-64 Linux machine. The check linked each program with a C file
+that calls it, and ran it. Each real result was the same as the emulator's
+result. That check was by hand, and CI does not repeat it.
+
+## The method
+
+The compiler uses the method of chibicc, a small C compiler by Rui Ueyama. It
+treats the CPU like a stack machine:
+
+- Each expression leaves its value in the register `rax`.
+- For `a + b`, it computes `a`, and pushes `rax` on the stack. Then it computes
+  `b`, moves `b` to `rdi`, pops `a` back into `rax`, and adds.
+- Each variable has a slot in the **stack frame** of the function, at a fixed
+  distance below the register `rbp`.
+
+A compiler that optimizes keeps values in registers and rarely uses the stack.
+This method is slow, but it is short, and every expression compiles in the same
+way.
+
+## The program
+
+<Playground name="31-c-compiler.expr" />
+
+## What just happened
+
+**`2 + 3 * 4` became 18 instructions.** The parser follows the precedence rules
+of the [Tiny Language parser](/learn/tiny-lang/parser/), so `3 * 4` runs before
+the add. Each number becomes one `mov rax, N`. Each operator becomes the same
+four steps: push, compute the right side, `mov rdi, rax`, `pop rax`. Then one
+instruction does the work: `imul rax, rdi` or `add rax, rdi`.
+
+**The function starts and ends in a fixed way.** These lines are the
+**prologue**:
+
+```
+push rbp
+mov rbp, rsp
+sub rsp, 16
+```
+
+`push rbp` saves the `rbp` of the caller. `mov rbp, rsp` makes `rbp` point at
+the top of the new frame. `sub rsp, 16` makes room for the variables. The stack
+grows down, so the room is below `rbp`, and the variables are at `[rbp-8]` and
+`[rbp-16]`. The **epilogue** after `.L.return` undoes all of it, and `ret`
+returns to the caller.
+
+**The frame size is a multiple of 16.** With 2 variables of 8 bytes, it is 16.
+With 3, it would be 32, not 24. The [next chapter](/learn/c-compiler/functions/)
+explains why: a function call needs `rsp` at a multiple of 16.
+
+**A variable is an address first.** For `a`, the compiler writes
+`lea rax, [rbp-8]`. `lea` computes the address and does not read memory. Then it
+decides:
+
+- If `a` is a value in an expression, the next line is `mov rax, [rax]`, which
+  reads the value at that address.
+- If `a` is the left side of `=`, the compiler keeps the address. It pushes it,
+  computes the right side, pops the address into `rdi`, and writes
+  `mov [rdi], rax`.
+
+<SnippetSource name="31-c-compiler.expr" decl="assignTo" />
+
+So `3 = 4` is an error. The number 3 has a value and no address.
+
+**Division needs two more instructions.** `idiv rdi` divides the 128-bit number
+in `rdx` and `rax` by `rdi`. It puts the quotient in `rax` and the remainder in
+`rdx`. So the compiler first writes `cqo`, which fills `rdx` with copies of the
+sign bit of `rax`.
+
+`idiv` rounds toward zero, as C does: `-7 / 2` is `-3`. The third program
+returned 11: 1 for that test, and 10 because `x < 0` is 1.
+
+**A comparison makes a 0 or a 1.** `cmp rax, rdi` compares the two values and
+sets the CPU's flags. `setl al` writes 1 to `al`, the lowest byte of `rax`, if
+the result was "less than", and 0 if not. `al` is only 8 bits, so
+`movzx rax, al` clears the other 56 bits of `rax`.
+
+**Every value here is 8 bytes.** The fourth program adds 1 to 2,147,483,647, the
+largest 32-bit int. The result is not negative, because this compiler keeps an
+int in 8 bytes. A real C `int` is 4 bytes, and in C that addition overflows,
+which is undefined behaviour. The [third chapter](/learn/c-compiler/pointers/)
+gives `int` its real size.
+
+## Check yourself
+
+The compiler gives each variable its own slot, at `[rbp-8]`, `[rbp-16]` and on.
+Why can a function not use fixed addresses for its variables, such as one
+address for `a` for the whole program?
+
+A function can call itself, and each call needs its own `a`. With `rbp`, the
+address of `a` depends on the frame of the current call. The next chapter runs
+`fib(20)`, which has up to 20 calls of `fib` active at one time, each with its
+own `n`.
+
+## If you know C
+
+This is the output that `gcc -S` gives, in a different style. Two differences
+matter when you compare:
+
+- GCC and the GNU assembler use **AT&T syntax** by default: `movq %rsp, %rbp`,
+  with the destination last. This compiler writes `.intel_syntax noprefix` at
+  the top and uses Intel syntax: `mov rbp, rsp`, with the destination first.
+  `gcc -S -masm=intel` gives a similar style.
+- At `-O0`, GCC also keeps each variable in the stack frame, at an offset from
+  `rbp`. With optimization on, most variables never touch memory.
+
+[Implement From Scratch](https://website-seven-murex-43.vercel.app/compiler-c)
+builds a C compiler in C that writes x86-64 assembly, from the lexer to function
+calls.
+
+Next: [control flow and calls](/learn/c-compiler/functions/).
