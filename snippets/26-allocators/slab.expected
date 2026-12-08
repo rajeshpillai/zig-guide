@@ -1,0 +1,23 @@
+1. a cache for Particle, 24 bytes: 10 slots in a page of 256
+  page 0: size  24, 10 slots, 10 used  ##########
+  page 1: size  24, 10 slots,  2 used  ##........
+2. free particles 3, 4 and 7, then allocate one
+  page 0: size  24, 10 slots,  7 used  ###..##.##
+  page 1: size  24, 10 slots,  2 used  ##........
+  the new particle is page 0, slot 7: the last slot freed
+3. size classes 8 to 128, as an Allocator
+    5 bytes -> class   8, page 2 slot  0,  3 bytes unused
+    8 bytes -> class   8, page 2 slot  1,  0 bytes unused
+   20 bytes -> class  32, page 3 slot  0, 12 bytes unused
+   24 bytes -> class  32, page 3 slot  1,  8 bytes unused
+   33 bytes -> class  64, page 4 slot  0, 31 bytes unused
+   64 bytes -> class  64, page 4 slot  1,  0 bytes unused
+  100 bytes -> class 128, page 5 slot  0, 28 bytes unused
+  200 bytes -> OutOfMemory: larger than every class
+  asked for 254 bytes, got 336: 24% of the bytes are unused
+  page 0: size  24, 10 slots,  8 used  ###..#####
+  page 1: size  24, 10 slots,  2 used  ##........
+  page 2: size   8, 32 slots,  2 used  ##..............................
+  page 3: size  32,  8 slots,  2 used  ##......
+  page 4: size  64,  4 slots,  2 used  ##..
+  page 5: size 128,  2 slots,  1 used  #.

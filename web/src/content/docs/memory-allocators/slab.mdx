@@ -1,0 +1,142 @@
+---
+title: A Slab Allocator
+description: Cut a page into equal slots. An allocation is then one pop from a list and a free is one push, with no search. Size classes make it general.
+section: Memory Allocators
+order: 3
+---
+
+import Playground from "../../../components/Playground.astro";
+
+The [free list](/learn/memory-allocators/free-list/) walks its list on every
+call, and its heap breaks into pieces. Both problems come from one fact: the
+blocks have different sizes. A free block may be too small for the next request,
+so the allocator must search, and the leftovers pile up.
+
+A **slab allocator** removes the different sizes. It takes a page and cuts it
+into slots that all have one size. Then any free slot fits any request for that
+size:
+
+- `alloc` takes the first free slot. It needs no search.
+- `free` puts the slot back. It needs no join, because a slot never needs a
+  neighbour to be useful.
+
+Each page full of slots is a **slab**. A **cache** is all the slabs for one
+size.
+
+## The program
+
+<Playground name="26-allocators.slab" />
+
+The pool has eight pages of 256 bytes. In each map, one character is one slot:
+`#` is in use, and `.` is free.
+
+## What just happened
+
+**A page of 256 bytes held 10 particles.** A `Particle` is 24 bytes, and 10 × 24
+is 240. The other 16 bytes at the end of the page are too small for a slot, so
+nobody uses them. That is the whole waste of this cache: 16 bytes in each page,
+and nothing in each object.
+
+**The free list lives in the free slots.** Each free slot holds the number of
+the next free slot in its first two bytes. A slot in use holds a particle, and
+the list does not need it. So the list costs no memory of its own. `newPage`
+builds the list once, and each slot holds the number of the slot after it.
+
+**An allocation is one pop.** `alloc` takes `meta.free`, the first free slot,
+and sets `meta.free` to the number stored in that slot. That is two reads and
+one write, for a page with 10 slots or with 10,000.
+
+**A free is one push, and it does not search for the page.** The pool is aligned
+to 256 bytes. So the page of any slot is its offset divided by 256, and the slot
+is the remainder divided by the slot size. `free` computes both, then writes the
+old `meta.free` into the slot and makes the slot the first free slot.
+
+The slot index is `(offset % page_size) / c.slot_size`. Current Zig master
+requires the parentheses: `a % b / c` is now a compile error, because a reader
+cannot know which operator goes first. Zig 0.17 accepted it and computed
+`(a % b) / c`.
+
+**The new particle went into slot 7, the last slot freed.** The free list is a
+stack. The slot that came back last goes out first. That slot was in use a
+moment ago, so its bytes are probably still in the CPU cache. The next write to
+it is fast.
+
+**Page 0 came before page 1.** Each cache keeps a list of its *partial* pages:
+pages with at least one free slot. A full page is not on the list, so `alloc`
+never looks at it. When page 0 got a free slot back, it joined the front of the
+list.
+
+**Size classes made it a general allocator.** `SizeClasses` has one cache for
+each of 8, 16, 32, 64 and 128 bytes. A request goes to the smallest class that
+fits it. `free` passes the length, so `free` finds the class from the length,
+the same way as `alloc` did. The allocator stores nothing about the block.
+
+The cost is the space inside each slot. A request for 33 bytes got a slot of 64,
+and 31 bytes of it are unused. Over these seven requests, 24% of the bytes are
+unused. This waste is **internal fragmentation**: lost space inside the blocks,
+not between them. The free list had the other kind.
+
+**The 24-byte request wasted 8 bytes.** A `Particle` from the size classes gets
+a slot of 32. A page then holds 8 particles, not 10. That is why kernels make a
+separate cache for each common type, as in step 1, and use the size classes only
+for everything else.
+
+**200 bytes was too large for every class.** A real slab allocator sends a large
+request to the page allocator, which asks the kernel for whole pages.
+
+std has both forms:
+
+- `std.heap.MemoryPool(T)` is a cache for one type. Its free list also lives in
+  the free items.
+- `std.heap.SmpAllocator` uses size classes that are powers of two, with the
+  free list in the free slots. It maps large allocations from the kernel
+  directly. Like `resize` here, it refuses a resize that moves a block from one
+  category to the other.
+
+## Check yourself
+
+The free list stores the next slot number inside each free slot. What happens if
+the program writes to a particle after it frees the particle?
+
+The write changes the first bytes of the slot. For a free slot, those bytes are
+the link to the next free slot. So the list now points at whatever number the
+write left there. A later `alloc` follows that number and gives out a slot that
+is maybe still in use. Two particles then share one slot.
+
+The error appears far from the write that caused it. That is why a
+use-after-free is hard to find. `std.heap.SafeAllocator` does not reuse freed
+memory when the allocator under it does not. Then a write after a free cannot
+damage a live object. Most such writes fault at once, and `SafeAllocator` finds
+the others later. Use it in tests, and a fast allocator in the release.
+
+## If you know C
+
+Jeff Bonwick designed the slab allocator for the Solaris kernel in 1994. Linux
+uses the same idea for its kernel objects. `kmem_cache_create` makes a cache for
+one type, and `kmalloc` is a set of size classes on top. This chapter has both
+layers: step 1 is a cache, and step 3 is the size classes.
+
+In C, the pointer arithmetic is the same, with casts. The page of a pointer is
+`(uintptr_t)p & ~(PAGE_SIZE - 1)` when each slab is one aligned page. The kernel
+keeps data for each page of memory, and finds it from the address. So `kfree`
+needs only the pointer. C's `free` takes no size, so a C allocator with size
+classes must find the class from the page. Zig's `free` passes the length, and
+the class follows from it.
+
+[Implement From
+Scratch](https://website-seven-murex-43.vercel.app/slab-allocator-c) builds a
+Bonwick-style slab allocator in C, with object caches, slab coloring and a
+`kmalloc` on top.
+
+## Where this section ends
+
+The three allocators make three different trades:
+
+- The bump allocator is the fastest, and frees only everything at once.
+- The free list frees anything, and pays with a search and with holes.
+- The slab allocator is fast and has no holes, and pays with unused space inside
+  each slot.
+
+The std allocators are these ideas, combined and tuned. The [garbage
+collector](/learn/tiny-lang/gc/) in the Tiny Language section decides *when* to
+free. These chapters decide *how*.

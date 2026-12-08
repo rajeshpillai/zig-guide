@@ -1,0 +1,25 @@
+1. five bytes, then a u64
+  alloc     5 bytes, align 1 -> offset    0, padding 0
+  alloc     8 bytes, align 8 -> offset    8, padding 3
+  end = 16
+2. free in the wrong order, then the right order
+  free      5 bytes at offset    0: not the last block, nothing
+  free      8 bytes at offset    8: end goes back to 8
+  end = 8
+3. an ArrayList(u32) grows to 32, 80, 160 items
+  alloc   128 bytes, align 4 -> offset    8, padding 0
+  remap   128 ->  320 at offset    8: in place
+  remap   320 ->  640 at offset    8: in place
+  capacity 160, end = 648
+4. something else allocates, then the list grows to 300
+  alloc     3 bytes, align 1 -> offset  648, padding 0
+  remap   640 -> 1200 at offset    8: not the last block
+  alloc  1200 bytes, align 4 -> offset  652, padding 1
+  free    640 bytes at offset    8: not the last block, nothing
+  capacity 300, end = 1852
+  live bytes: 1203, used bytes: 1852
+5. ask for more than is left
+  alloc  1000 bytes, align 1: out of memory
+  OutOfMemory
+6. free everything at once
+  end = 0

@@ -204,6 +204,26 @@ export const SECTIONS: Record<string, SectionMeta> = {
       "The cascade is a sort: first by specificity, then by order. The last rule wins.",
     ],
   },
+  "memory-allocators": {
+    seoTitle: "Write a Memory Allocator in Zig: Bump, Free List and Slab",
+    description:
+      "Build three allocators that implement std.mem.Allocator: a bump allocator, " +
+      "a first-fit free list that joins neighbours, and a slab allocator with size classes.",
+    lede:
+      "An allocator is four functions behind one pointer. These chapters build " +
+      "three of them, and each one is a real `std.mem.Allocator` that an " +
+      "`ArrayList` runs on. The bump allocator frees only everything at once. " +
+      "The free list frees any block, and shows how a heap with free space can " +
+      "still fail. The slab allocator cuts pages into equal slots, so that an " +
+      "allocation and a free each take a constant time. Every chapter prints a " +
+      "map of its heap.",
+    takeaways: [
+      "Zig's `free` passes the length. So a Zig allocator does not need a header in front of each block, and C's `malloc` does.",
+      "Alignment is a property of the address, not of the offset in a buffer. Round the address up.",
+      "A heap can have 128 free bytes and still fail a request for 100. Free memory in pieces is not free memory in one block.",
+      "A slab allocator has no holes between blocks. It pays with unused space inside each slot instead.",
+    ],
+  },
   "tiny-lang": {
     seoTitle: "Write a Programming Language in Zig",
     description:

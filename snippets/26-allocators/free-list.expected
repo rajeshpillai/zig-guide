@@ -1,0 +1,31 @@
+1. an empty heap of 280 bytes
+  ...................................
+  free list: [0, 280)
+  free 280 bytes, largest block 280
+2. alloc 20 bytes (20 rounds up to 24), then four blocks of 64
+  ###################################
+  free list:
+  free 0 bytes, largest block 0
+3. free the first and the third block of 64
+  ###........########........########
+  free list: [24, 88) [152, 216)
+  free 128 bytes, largest block 64
+4. alloc 100 bytes
+  OutOfMemory
+5. free the second block of 64: three blocks join into one
+  ###........................########
+  free list: [24, 216)
+  free 192 bytes, largest block 192
+6. alloc 100 bytes again
+  ################...........########
+  free list: [128, 216)
+  free 88 bytes, largest block 88
+7. an ArrayList(u8) grows into the free block after it
+  capacity 160, moved: false
+  #######################....########
+  free list: [184, 216)
+  free 32 bytes, largest block 32
+8. free everything
+  ...................................
+  free list: [0, 280)
+  free 280 bytes, largest block 280
