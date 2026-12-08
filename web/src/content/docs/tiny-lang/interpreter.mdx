@@ -7,32 +7,32 @@ order: 3
 
 import Playground from "../../../components/Playground.astro";
 
-After two stages, the source is a tree. In this chapter, the tree runs. The
-code for this stage is smaller than the parser.
+After two stages, the source is a tree. In this chapter, the tree runs. The code
+for this stage is shorter than the parser.
 
-To evaluate `(+ 1 (* 2 3))`, start at the top. The node is a `+`, thus evaluate
+To evaluate `(+ 1 (* 2 3))`, start at the top. The node is a `+`, so evaluate
 its two children and add them. The left child is `1`, and its value is `1`. The
-right child is a `*`, thus evaluate *its* two children and multiply them. There
-is no third rule.
+right child is a `*`, so evaluate *its* two children and multiply them. There is
+no third rule.
 
-The function calls itself one time for each child, thus the recursion has the
-same shape as the tree. The recursion stops at numbers and names.
+The function calls itself one time for each child, so the recursion has the same
+shape as the tree. The recursion stops at numbers and names.
 
 This is a **tree-walking interpreter**. Most languages start this way, and some
-languages never needed anything more.
+never needed more.
 
 ## Two kinds of node
 
 The grammar already separates expressions from statements, and the interpreter
 keeps the same split:
 
-- `eval` takes a node and returns an `i64`. Expressions produce values.
-- `exec` takes a node and returns nothing. Statements produce effects.
+- `eval` takes a node and returns an `i64`. Expressions make values.
+- `exec` takes a node and returns nothing. Statements change things.
 
 Because the two functions are separate, you can never use a statement as a
 value: `exec` has nothing to return. The grammar does not let `print` appear
-inside an expression. Thus no code has to check for a `print` in an expression
-at run time.
+inside an expression. So no code has to check for a `print` in an expression at
+run time.
 
 ## The program
 
@@ -42,42 +42,41 @@ at run time.
 
 **`while` in the interpreted language is `while` in the interpreter.** Look at
 the `.@"while"` case. The case is a Zig loop, and the body of the loop calls
-`exec`. The interpreted language gets its loop from Zig, the language of the
-interpreter.
+`exec`. The language that you wrote borrows its loop from Zig, the language of
+the interpreter.
 
 The same is true for `if`, and for recursion when the next chapter adds
-functions. This property defines a tree-walking interpreter. It is also the
-main limit of a tree-walking interpreter: it can only give the control flow
-that the host language already has.
+functions. That is what makes it a tree-walking interpreter. It is also its main
+limit: it can only give the control flow that the host language already has.
 
 **The interpreter finds names with a search through an array.** `Env` compares
 each string in its list with the name. This method works with 32 variables, and
-it is too slow with a thousand. The reason is that the search occurs *each time
-the program reads a variable*, also inside the loop.
+it is too slow with a thousand. The search happens *each time the program reads
+a variable*, even inside a loop.
 
-Real interpreters solve this problem. Before the program runs, they resolve
-each name to a slot number one time. Then a variable read at run time is an
-array index. The compiler later in this section does exactly that. The compiler
-emits `load` with a slot number, and at that point the name is gone.
+Real interpreters fix this. Before the program runs, they turn each name into a
+slot number, one time. Then a variable read at run time is an array index. The
+compiler later in this section does exactly that. The compiler emits `load` with
+a slot number, and at that point the name is gone.
 
-**Division by zero is a choice that the language makes.** The divide
-instruction of the machine traps. Thus the language must say what division by
-zero means. Here, division by zero is an error in the return type. The error
-passes through `try` and leaves `run`, the same as other errors. To return an
-error and not crash is the choice that
-[Errors Are Values](/learn/systems-from-scratch/errors-are-values/) describes,
-now in a language that you wrote.
+**Division by zero is a choice that the language makes.** The CPU's divide
+instruction traps. So the language must say what division by zero means. Here,
+division by zero is an error in the return type. The error passes through `try`
+and leaves `run`, the same as other errors. To return an error instead of a
+crash is the choice that [Errors Are
+Values](/learn/systems-from-scratch/errors-are-values/) describes, now in a
+language of your own.
 
 **`(0 - 7) / 2` printed -3, not -4.** The result truncates toward zero because
-the implementation used `@divTrunc`, and floor division would give -4. Both answers
-are reasonable: C and Zig truncate, and Python uses floor division. Your
-language decides this question, not arithmetic. If you do not choose
-intentionally, you get the behaviour of the host language.
+the implementation used `@divTrunc`, and floor division would give -4. Both
+answers are reasonable: C and Zig truncate, and Python uses floor division. Your
+language decides this question, not arithmetic. If you do not choose on purpose,
+you get the behaviour of the host language.
 
 **The interpreter found the undefined name at the point where the program used
 it.** The parser did not find the error, because the parser does not ask what
-names mean. To find the error earlier, a language needs a separate pass between
-the parser and the run. That pass is called a resolver. For this type of
+names mean. To find the error earlier, a language needs one more pass between
+the parser and the run. The name of that pass is a resolver. For this type of
 mistake, a "compile-time error" is an error from the resolver.
 
 ## Check yourself
@@ -87,31 +86,33 @@ do the same thing?
 
 No. This simplification causes a real bug. `let x = 1;` declares a variable.
 `x = 1;` assigns to a variable that must already exist. In the code here, an
-assignment to an undeclared name silently creates the name. Thus a typo in a
+assignment to a name that does not exist quietly makes that name. So a typo in a
 variable name makes a new variable, not an error.
 
 This bug is the reason that JavaScript added `"use strict"` and Visual Basic
 added `Option Explicit`. The fix is two lines: `assign` should find the name,
-and fail if the name does not exist. The code here keeps the bug, so that you can
-see it.
+and fail if the name does not exist. The code here keeps the bug, so that you
+can see it.
 
 ## If you know C
 
 In C, a tree-walking interpreter is the same recursive `switch`. There are two
-differences, and you saw both of them before.
+differences, and you saw both before.
 
 In C, `eval` must return the value and the error. The usual methods are a
 sentinel value, an out-parameter, or a global error flag. With each of the
-three, "divide by zero" can silently return 0, or set a flag that nobody
-checks. `Error!i64` makes the failure part of the return type. Thus a caller
-that ignores the failure does not compile.
+three, "divide by zero" can silently return 0, or set a flag that nobody checks.
+`Error!i64` makes the failure part of the return type. So a caller that ignores
+the failure does not compile.
 
-Also, in C the environment is a linked list of `{char *name; long value; struct
-Env *next;}`. The program allocates each node when it needs the node. That
-design works until you ask which code frees the list. The version here is a
-fixed array inside the interpreter. The array lives as long as the
-interpreter, thus there is nothing to free. This is the cheapest correct
-design, but it stops working when the language gets closures.
+Also, in C the environment is a linked list of
+`{char *name; long value; struct Env *next;}`. The program allocates each node
+when it needs the node. That design works until you ask which code frees the
+list.
+
+The version here is a fixed array inside the interpreter. The array lives as
+long as the interpreter, so there is nothing to free. This is the cheapest
+correct design. It stops working when the language gets closures.
 
 The next chapter adds functions. With functions, the environment is no longer
 one flat thing.

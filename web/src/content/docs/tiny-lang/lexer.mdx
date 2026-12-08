@@ -7,18 +7,18 @@ order: 1
 
 import Playground from "../../../components/Playground.astro";
 
-A compiler is a short pipeline of programs. Each program takes the output of
-the program before it, and knows almost nothing about the other programs. This
-section builds that pipeline. The first stage changes characters into words.
+A compiler is a short chain of programs. Each program takes the output of the
+program before it. It knows almost nothing about the others. This section builds
+that chain. The first stage turns characters into words.
 
 Source code comes in as bytes. `let total = 0;` is fourteen bytes. Nothing in
-the bytes says that `let` is a keyword, or that `total` is one name and not
-five letters. The stage that makes these decisions is the *lexer*, and its work
-is called *lexing*.
+the bytes says that `let` is a keyword, or that `total` is one name and not five
+letters. The stage that decides these things is the *lexer*. Its work has the
+name *lexing*.
 
-When lexing is a separate pass, each later stage is easier to write. The parser
-never sees a space and never counts a digit. The parser also never checks if
-an identifier starts with a keyword.
+When lexing is its own pass, every later stage is easier to write. The parser
+never sees a space and never counts a digit. It also never checks whether a name
+starts with a keyword.
 
 ## The program
 
@@ -26,17 +26,17 @@ an identifier starts with a keyword.
 
 ## What just happened
 
-**The whitespace is gone.** The parser in the next chapter never sees a space,
-a tab or a newline. The lexer reads these characters and makes no token for
-them, thus each later stage is simpler. The line number stays, and each token
-holds it. An error message without a line number is almost useless, and the
-lexer is the last stage that knows the line.
+**The whitespace is gone.** The parser in the next chapter never sees a space, a
+tab or a newline. The lexer reads these characters and makes no token for them.
+So every later stage is simpler. The line number stays, and each token holds it.
+An error message without a line number is almost useless, and the lexer is the
+last stage that knows the line.
 
 **`total` became one token, not five.** The scan is greedy: it takes as many
-characters as it can. When a letter starts a word, the scan continues to take
-letters and digits until it finds a different character. Because of this one
-rule, `total3` is one identifier. `3total` is a number and then an identifier,
-and the parser correctly rejects it.
+characters as it can. When a word starts with a letter, the scan takes each
+letter and digit that follows. It stops at the first other character. Because of
+this one rule, `total3` is one identifier. `3total` is a number and then an
+identifier, and the parser correctly rejects it.
 
 **A keyword is an identifier that the lexer finds in the keyword table.** The
 scanner does not try to match `let` first. It scans the full word, and then it
@@ -45,27 +45,25 @@ searches the table for the word. Only this order works. If the scanner matched
 keywords uses this order.
 
 **`=` and `==` are the reason for lookahead.** After the scanner reads `=`, it
-examines the next character. Then it decides which token it made. One
-character of lookahead is enough for this language, and for most languages.
-When a language needs more lookahead, the design has a real cost. That cost is
-the reason that `>>` in old C++ template syntax was a well-known problem.
+looks at the next character. Then it decides which token it has. One character
+of lookahead is enough for this language, and for most languages. A language
+that needs more lookahead pays a real cost for it. That cost is why `>>` in old
+C++ template code was a famous problem.
 
-**The lexer allocated nothing.** The `text` of each token is a slice that
-points back into the source. The lexer copied no bytes to make the tokens.
-When the program frees the source, the tokens become invalid. The
-[sort](/learn/unix-tools/sort/) chapter made the same decision to borrow
-memory, and a compiler makes the same decision too.
+**The lexer allocated nothing.** The `text` of each token is a slice that points
+back into the source. The lexer copied no bytes to make the tokens. When the
+program frees the source, the tokens become invalid. The
+[sort](/learn/unix-tools/sort/) chapter also chose to borrow memory, and real
+compilers make the same choice.
 
 ## Check yourself
 
-The lexer never rejects `let let = 3;` or `4 5 6`. Should the lexer reject
-them?
+The lexer never rejects `let let = 3;` or `4 5 6`. Should the lexer reject them?
 
-No, because the split is intentional. The job of a lexer is to identify the
-*words*. The lexer does not check if the sentence has a meaning. Both inputs
-are valid streams of tokens. Both inputs are also errors, and the parser
-reports them. Because there are two separate stages, an error message can tell
-you which stage failed.
+No. The split is on purpose. The job of a lexer is to find the *words*. It does
+not check whether the sentence makes sense. Both inputs are valid streams of
+tokens. Both inputs are also errors, and the parser reports them. Because there
+are two stages, an error message can tell you which stage failed.
 
 ## If you know C
 
@@ -73,14 +71,14 @@ In C, a lexer is a `switch` on the current character inside a loop. It has an
 enum of token types, and a struct that holds a pointer, a length and a line
 number. The code above does the same. There are some small differences.
 
-A C token holds `char *start; int len;` as two fields, and you must keep the
-two fields correct manually. A Zig slice is those two fields, and the language
-keeps them together.
+A C token holds `char *start; int len;` as two fields, and you must keep the two
+fields in step by hand. A Zig slice is those two fields, and the language keeps
+them together.
 
 Also, a C keyword lookup is usually a chain of `strcmp` calls. The version here
-uses a comptime `inline for` over a table. The compiler generates the
-comparisons, but you write the table one time. Neither version uses a hash,
-and with seven keywords neither version needs one.
+uses a comptime `inline for` over a table. The compiler writes the comparisons
+for you. You only write the table. Neither version uses a hash, and with seven
+keywords neither version needs one.
 
-The next chapter is a parser. The parser takes this flat list and finds the
-structure in it.
+The next chapter is a parser. The parser takes this flat list and finds its
+shape.

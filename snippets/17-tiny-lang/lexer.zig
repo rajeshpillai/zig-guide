@@ -39,7 +39,7 @@ pub const Token = struct {
 };
 
 /// The words that are not identifiers. The lexer checks this table after it
-/// scans a full word. Thus `letter` lexes as an identifier, not as `let` and
+/// scans a full word. So `letter` lexes as an identifier, not as `let` and
 /// then `ter`. The scan is greedy first, and the lookup uses the full word.
 fn keyword(word: []const u8) ?Kind {
     const table = .{
@@ -74,7 +74,7 @@ pub fn tokenize(source: []const u8, out: []Token) ![]Token {
     while (i < source.len) {
         const c = source[i];
 
-        // Whitespace has no meaning, except that it separates tokens. Thus the
+        // Whitespace has no meaning, except that it separates tokens. So the
         // lexer drops the whitespace here, and the parser never sees it.
         if (c == '\n') {
             line += 1;

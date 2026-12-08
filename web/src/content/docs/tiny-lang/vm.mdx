@@ -7,8 +7,8 @@ order: 6
 
 import Playground from "../../../components/Playground.astro";
 
-The compiler made an array of instructions. This chapter runs that array. The
-program that runs the array is the smallest program in the section.
+The compiler made an array of instructions. This chapter runs that array. It is
+the shortest program in the section.
 
 The machine has an instruction pointer, which is an index into the array. The
 machine does these steps in a loop:
@@ -18,8 +18,8 @@ machine does these steps in a loop:
 3. Do what the instruction says.
 4. Do the steps again.
 
-This loop is called **fetch, decode, execute**. A physical processor runs the
-same loop. Thus this program is called a virtual machine, not an interpreter.
+The name of this loop is **fetch, decode, execute**. A real CPU runs the same
+loop. That is why this program has the name virtual machine, not interpreter.
 
 The machine needs only a stack and a table of slots. Instructions never name
 their operands. The instructions take the operands from the top of the stack,
@@ -32,38 +32,36 @@ and put the result back on the stack.
 ## What just happened
 
 **The answers are exactly the same as the answers of the tree-walking
-interpreter.** The sum of squares gives 55 and 1, and the arithmetic results
-are the same. Compilation and interpretation do the same calculation. The
-compiler only makes its decisions earlier. If the answers were different, one
-of the two would have a bug.
+interpreter.** The sum of squares gives 55 and 1, and the arithmetic results are
+the same. The compiler and the interpreter do the same calculation. The compiler
+only makes its decisions earlier. If the answers were different, one of the two
+would have a bug.
 
 **A jump is an assignment.** `ip = instr.arg` is the full implementation of
 `while`, `if` and `else`. All the structure that the parser found is gone. The
-tree became a flat array, and control flow is arithmetic on an index. This
-change is the meaning of "lowering". It is the reason that a disassembly is
-hard to read and fast to run.
+tree became a flat array, and control flow is arithmetic on an index. That is
+what "lowering" means. It is why a disassembly is hard to read and fast to run.
 
-**Operand order is an easy bug to make in this loop.** The code pushed the
-right operand last, thus the loop must pop it first. If you reverse the order,
-`+` and `*` still look correct, because the order does not change their result.
-But `-` and `/` give wrong answers with no error. A test suite of `2 + 3`
-would pass.
+**Operand order is an easy bug to make in this loop.** The code pushed the right
+operand last, so the loop must pop it first. If you reverse the order, `+` and
+`*` still look correct, because the order does not change their result. But `-`
+and `/` give wrong answers with no error. A test suite of `2 + 3` would pass.
 
 **45 instructions for a five-line program.** The program prints the count so
-that you can see the cost. Each instruction is one dispatch through the
-switch, and that is the cost of a bytecode VM. Real VMs use computed goto or a
-JIT, because this switch runs billions of times.
+that you can see the cost. Each instruction is one dispatch through the switch,
+and that is the cost of a bytecode VM. Real VMs use computed goto or a JIT,
+because this switch runs billions of times.
 
-Nothing in the program at run time knows that a variable ever had a name. Thus
-a stack trace from a stripped binary is full of addresses. Debug information
-is a separate thing that you choose to keep.
+At run time, nothing in the program knows that a variable ever had a name. So a
+stack trace from a stripped binary is full of addresses. Debug information is a
+separate thing that you choose to keep.
 
 ## The state of this language
 
-This VM has no `call` and no `ret`. Thus a program that uses functions
-compiles to bytecode without those functions, and no error tells you. This
-limit stays for one more chapter. A calling convention is four separate
-decisions, and each decision has alternatives:
+This VM has no `call` and no `ret`. So a program that uses functions compiles to
+bytecode without those functions, and no error tells you. This limit stays for
+one more chapter. A calling convention is four separate decisions, and each one
+has more than one answer:
 
 - where the arguments are
 - how the code addresses a frame
@@ -80,28 +78,28 @@ and `neg` removed.
 The VM checks for stack overflow and underflow on each push and pop. A real VM
 usually does not. Why is that safe?
 
-The compiler makes the bytecode, and the compiler emits only sequences that
-balance. The compiler emits `add` only after two operands. Thus a correct
-compiler cannot make an `add` that underflows. Real VMs move the check to the
-time when they *load* the bytecode. They verify the bytecode one time, not on
-each instruction. The JVM bytecode verifier exists for this purpose.
+The compiler makes the bytecode, and it only emits sequences that balance. It
+emits `add` only after two operands. So a correct compiler cannot make an `add`
+that underflows. Real VMs move the check to the time when they *load* the
+bytecode. They verify the bytecode one time, not on each instruction. The JVM
+bytecode verifier exists for this purpose.
 
-The checks are here because they are cheap at this size. Also, a bad chunk
-that a person wrote manually should report an error. The chunk should not
-read memory that the VM does not own.
+The checks are here because they are cheap at this size. Also, a bad chunk that
+a person wrote by hand should give an error. It should not read memory that the
+VM does not own.
 
 ## If you know C
 
-The dispatch loop is a switch. The usual method to make it faster is computed
-goto, which is a GCC extension. With computed goto, each instruction ends with
-a direct jump to the next handler, and does not return to the top of the
-switch. It helps because the branch predictor gets one indirect jump for each
-opcode, not one shared jump. It is a common optimisation in real interpreters.
+The dispatch loop is a switch. To make it faster, real interpreters often use a
+GCC extension: computed goto. With computed goto, each instruction ends with a
+direct jump to the next handler, and does not return to the top of the switch.
+It helps because the CPU's branch predictor then sees one indirect jump for each
+opcode, not one shared jump.
 
-The stack is the other difference. The VM here checks each push and pop. In C,
-a push past the end of the stack array reads and writes past the array, with
-no warning. This loop runs millions of times. Thus a bug there corrupts data
-far away, and the problem appears much later.
+The stack is the other difference. The VM here checks each push and pop. In C, a
+push past the end of the stack array reads and writes past the array, with no
+warning. This loop runs millions of times. So a bug there damages data far away,
+and the problem shows much later.
 
 ## Where to go next
 
@@ -118,6 +116,5 @@ more cases.
 
 To learn about the machine under the language, read
 [Groundwork](/learn/systems-from-scratch/). Groundwork explains what a byte, an
-address and a stack frame are. To continue to build tools, read
-[the Unix toolbox](/learn/unix-tools/), which has seven more programs of the
-same type.
+address and a stack frame are. To build more tools, read [the Unix
+toolbox](/learn/unix-tools/), which has seven more programs of the same type.

@@ -7,22 +7,20 @@ order: 4
 
 import Playground from "../../../components/Playground.astro";
 
-The interpreter so far has one set of variables. Functions break that design
-immediately. Two calls to the same function must not share one set of
-variables. A recursive call must have several sets alive at the same time, one
-set for each call.
+So far, the interpreter has one set of variables. Functions break that at once.
+Two calls to the same function must not share one set of variables. A recursive
+call must have several sets alive at the same time, one set for each call.
 
-Thus a call needs its own storage, and that storage is a **frame**. A frame is
-the run-time equivalent of the machine-level idea in
-[The Stack](/learn/systems-from-scratch/the-stack/). The difference is that
-here you build the frame yourself, and the hardware does not supply it. A call
-pushes a frame, a return pops the frame, and the array of frames is the call
-stack.
+So each call needs its own storage, and that storage is a **frame**. A frame is
+the same idea as the machine frame in [The
+Stack](/learn/systems-from-scratch/the-stack/). The difference is that here you
+build the frame yourself. The hardware does not give it to you. A call pushes a
+frame, a return pops the frame, and the array of frames is the call stack.
 
-The second problem is less obvious. `return` can be anywhere: inside an `if`,
+The second problem is harder to see. `return` can be anywhere: inside an `if`,
 inside a `while`, or inside a block inside both. `return` must leave all of
-those statements and arrive at the call site. The `exec` function is
-recursive. Thus `return` must unwind an unknown number of Zig frames.
+those statements and arrive at the call site. The `exec` function is recursive.
+So `return` must leave an unknown number of Zig frames at once.
 
 ## The program
 
@@ -30,72 +28,71 @@ recursive. Thus `return` must unwind an unknown number of Zig frames.
 
 ## What just happened
 
-**`fact(5)` gave 120 and `fib(10)` gave 55.** Thus several values of `n` were
-alive at the same time, and no value of `n` changed a different one. `fib(10)`
-alone makes 177 calls. Each call got a frame, used the frame, and released
-the frame.
+**`fact(5)` gave 120 and `fib(10)` gave 55.** So several values of `n` were
+alive at the same time, and no value of `n` changed another one. `fib(10)` alone
+makes 177 calls. Each call got a frame, used it, and gave it back.
 
-**`bump(1)` printed 2, and the global `x` stayed 100.** The interpreter
-defines the parameter in the new frame. Thus the parameter shadows the global, and does not
-overwrite it. Look at `lookup`: it searches the current frame first, the
-globals second, and nothing else. Those two lines are the complete rule for
-scope in this language.
+**`bump(1)` printed 2, and the global `x` stayed 100.** The interpreter puts the
+parameter in the new frame. So the parameter hides the global. It does not write
+over it. Look at `lookup`: it searches the current frame first, the globals
+second, and nothing else. Those two lines are the complete rule for scope in
+this language.
 
-**`return` is an error in the implementation.** `error.Return` is not a
-failure, and it does not mean that an operation failed. It is the only
-mechanism in Zig that unwinds through recursive calls of any depth. Exactly one
-place catches it: the code immediately after the body runs. Nothing else
-catches `error.Return`, thus it works as a jump to a known point.
+**`return` is an error in the implementation.** `error.Return` is not a failure,
+and it does not mean that an operation failed. It is the only way in Zig to
+leave any number of recursive calls at once. Exactly one place catches it: the
+code right after the body runs. Nothing else catches `error.Return`, so it works
+as a jump to a known point.
 
-Interpreters use this method intentionally. Interpreters in languages with
-exceptions do the same thing with a `ReturnException`. Here, the method is
-safe because the error set is explicit. The return signal is visible in each
-signature that can produce it. A caller that does not handle the signal does
-not compile.
+Interpreters use this method on purpose. Interpreters in languages with
+exceptions do the same thing with a `ReturnException`. Here, the method is safe
+because the code writes out the error set. You can see the return signal in each
+signature that can send it. A caller that does not handle the signal does not
+compile.
 
 **The interpreter evaluates the arguments before it pushes the frame.** This
-order is necessary, because the arguments are expressions in the scope of the
+order matters, because the arguments are expressions in the scope of the
 *caller*. If the interpreter evaluated them after the push, a parameter would
 see the new, empty frame and not the frame of the caller. That bug does not
-cause a crash. It gives wrong answers that look reasonable.
+crash. It gives wrong answers that look right.
 
 **The stack depth is 64, and the interpreter enforces the limit.** `loop(n)`
-calls itself with no end, and stops with `StackOverflow`. It does not use all
-of the stack of the host and crash the full program. This is the advantage of
-your own call stack. The limit is a number that you chose and can report, not
-a segfault somewhere in the runtime.
+calls itself with no end, and stops with `StackOverflow`. It does not use up the
+real stack and crash the whole program. That is the gain from your own call
+stack. The limit is a number that you chose and can report, not a segfault
+somewhere in the runtime.
 
 ## Check yourself
 
-The interpreter registers `fn` declarations when the `fn` statement executes.
-What occurs if a function calls a function that you declare after it?
+The interpreter records a function when its `fn` statement runs. What happens if
+a function calls a function that you declare after it?
 
-The call works if the call occurs after both declarations ran. In the program
-above, `fib` refers to itself. This is correct, because the declaration already
-ran when `print fib(10);` runs. But a program that calls `f()` at the top and
+The call works if it happens after both declarations ran. In the program above,
+`fib` refers to itself. This is correct, because the declaration already ran
+when `print fib(10);` runs. But a program that calls `f()` at the top and
 declares `f` at the bottom fails with `UnknownFunction`.
 
-Languages that allow this order use a separate pass. The pass collects the
-declarations before anything runs, and it is called hoisting. Hoisting is one
-more thing that a compiler does and that you must tell an interpreter to do.
+Languages that allow this order use one more pass. The pass collects the
+declarations before anything runs. The name of that pass is hoisting. A compiler
+does it anyway. An interpreter does it only if you add it.
 
 ## If you know C
 
 C makes the frame for you. Locals are on the machine stack, and `return` is an
-instruction. The work in this chapter is the work that the C compiler does for
-you. Thus an interpreter is a good way to understand what your compiler emits.
+instruction. This chapter does by hand the work that a C compiler does for you.
+So an interpreter is a good way to understand what your compiler emits.
 
 Compare two more things with C. In C, the stack depth is the size that the OS
-gave the thread. If a program uses more than that size, the result is a
-segfault with no useful message, because nothing checks the depth. The
-interpreter above checks on each call. The check costs one comparison, and it
-gives you an error that you can report with a line number.
+gave the thread. If a program uses more, it gets a segfault with no useful
+message, because nothing checks the depth. The interpreter above checks on each
+call. The check costs one comparison, and it gives you an error that you can
+report with a line number.
 
-Also, a C `return` unwinds nothing, because there is nothing to unwind: a
-change to one register pops the frame. In C, the equivalent of this chapter is
+Also, a C `return` unwinds nothing, because there is nothing to unwind: a change
+to one register pops the frame. In C, the equivalent of this chapter is
 `setjmp`/`longjmp`. C programs use these functions for exactly this type of
-problem. They also have all the usual cautions: when you jump past code, that
-code can leave its state inconsistent.
+problem. They have the usual danger: when you jump past code, that code can
+leave its state half changed.
 
-The next chapter is a compiler. The compiler emits instructions, and the
-program does not walk the tree when it runs.
+The next chapter is a compiler. The compiler emits instructions, so the program
+does not walk the tree when it runs.

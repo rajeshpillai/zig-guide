@@ -15,7 +15,7 @@ pub const Error = error{
 /// Names to values, in a flat array with a linear search. At this size, the
 /// array is the correct choice. At a thousand names, it is the wrong choice.
 /// Real interpreters resolve a name to a slot number one time, at compile
-/// time. Then this search never occurs at run time.
+/// time. Then this search never happens at run time.
 pub const Env = struct {
     names: [32][]const u8 = undefined,
     values: [32]i64 = undefined,

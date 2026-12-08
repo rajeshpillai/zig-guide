@@ -7,41 +7,42 @@ order: 7
 
 import Playground from "../../../components/Playground.astro";
 
-The compiler and the VM stopped before functions. Calls are not difficult to
-implement. But to implement them, you must answer four questions that have no
-obvious answers. The set of answers is called a **calling convention**.
+The compiler and the VM stopped before functions. Calls are not hard to build.
+But first you must answer four questions, and none of them has one obvious
+answer. The set of answers is a **calling convention**.
 
 1. Where do the arguments go?
 2. How does the callee find its own variables?
 3. Where does the machine go when the function returns?
 4. Which side removes the arguments after the call?
 
-Each question has more than one answer, and real machines make different
-choices. Code that uses one convention cannot call code that uses a different
-convention. Thus you cannot link a library that uses a different convention.
+Each question has more than one answer, and real machines choose differently.
+Code that uses one convention cannot call code that uses another. So you cannot
+link a library that uses a different convention.
 
 ## The answers in this convention
 
 **The caller pushes the arguments on the stack, in order.** This answer is the
-oldest and the simplest. Real machines put the first few arguments in
-registers, because registers are faster. For example, the System V AMD64 ABI
-passes the first six integer arguments in `rdi, rsi, rdx, rcx, r8, r9`.
+oldest and the simplest. Real machines put the first few arguments in registers,
+because registers are faster. For example, the System V AMD64 ABI passes the
+first six integer arguments in `rdi, rsi, rdx, rcx, r8, r9`.
 
 **A local is a slot that the code counts from the frame base.** When a call
-starts, the base points at the first argument that the caller pushed. Thus
+starts, the base points at the first argument that the caller pushed. So
 parameter 0 is at base + 0. No code has to tell the callee where its arguments
-are, because the arguments are already on the stack at its base. No code
-copies the arguments.
+are, because the arguments are already on the stack at its base. No code copies
+the arguments.
 
 **The call saves the return address.** The instruction pointer already points
-past the `call` when the VM pushes the frame. Thus the save costs no extra
-work.
+past the `call` when the VM pushes the frame. So the save costs no extra work.
 
-**The callee removes the arguments.** On `ret`, the callee resets the top of
-the stack to the frame base, which discards the arguments. Then the callee
-pushes the result. The other choice is that the caller removes the arguments,
-and C uses that choice. C does this because of variadic functions: `printf`
-cannot remove arguments when nothing tells it how many there are.
+**The callee removes the arguments.** On `ret`, the callee moves the top of the
+stack back to the frame base. That throws the arguments away. Then the callee
+pushes the result.
+
+The other choice is that the caller removes them, and C makes that choice. C
+does this because of variadic functions: `printf` cannot remove arguments when
+nothing tells it how many there are.
 
 ## The program
 
@@ -51,10 +52,12 @@ cannot remove arguments when nothing tells it how many there are.
 
 **The body of `square` is four instructions:** `load_local 0` two times, `mul`
 and `ret`. Each function gets an epilogue, and the `push 0` after the body in
-the listing is that epilogue. The epilogue is for the case where control
-reaches the end of the function without a `return`. The body has no name
-lookup and copies no arguments. The compiler made the parameter `n` into slot
-0, thus at run time a read of `n` is one array index from the frame base.
+the listing is that epilogue. The epilogue is for the case where control reaches
+the end of the function without a `return`.
+
+The body has no name lookup and copies no arguments. The compiler turned the
+parameter `n` into slot 0. So at run time, a read of `n` is one array index from
+the frame base.
 
 **`fact(5)` recursed through compiled bytecode and gave 120.** Each call pushed
 a frame, and each `ret` popped one. The recursion works because each call has
@@ -62,40 +65,39 @@ its own frame base. Five frames existed at the same time, at different stack
 offsets. The frames chapter showed the same thing in the tree-walking
 interpreter.
 
-**A jump goes around each function body.** The compiler emits each body
-inline, in the middle of the program. Without the jump, a straight run through
-the program would go into `square`, although no code called `square`. The
-compiler patches the jump when it knows the length of the body. This is the
-same backpatching that the compiler chapter used for `if`.
+**A jump goes around each function body.** The compiler emits each body inline,
+in the middle of the program. Without the jump, the program would run straight
+into `square`, although no code called `square`. The compiler patches the jump
+when it knows the length of the body. This is the same backpatching that the
+compiler chapter used for `if`.
 
-**The compiler registers the function before it compiles the body.** This
-order makes recursion possible. When the compiler gets to `fact(n - 1)` inside
-`fact`, the compiler must already know that `fact` exists.
+**The compiler registers the function before it compiles the body.** This order
+makes recursion possible. When the compiler gets to `fact(n - 1)` inside `fact`,
+the compiler must already know that `fact` exists.
 
 ## Check yourself
 
-The compiler resolves a name to a local slot only if the name is a parameter
-of the function around it. What occurs with `let x = 1;` inside a function
-body?
+The compiler resolves a name to a local slot only if the name is a parameter of
+the function around it. What happens with `let x = 1;` inside a function body?
 
-The variable becomes a **global**, and all calls share it. That is wrong, and
-it is one of the limits that this compiler still has. The same silent `else`
-prong drops `while` loops, and compiles `/` as an equality test.
+The variable becomes a **global**, and all calls share it. That is wrong, and it
+is one of the limits that this compiler still has. The same silent `else` prong
+drops `while` loops, and compiles `/` as an equality test.
 
-Real locals need a scope resolver. The resolver walks the body first, collects
-each declaration, and gives each declaration a slot above the parameters. The
-frame then has space for both. The base pointer addresses all of the frame in
-the same way.
+Real locals need a scope resolver. The resolver walks the body first. It
+collects each declaration and gives it a slot above the parameters. The frame
+then has space for both. The base pointer addresses all of the frame in the same
+way.
 
 With that resolver, a function has its own scope, not only arguments. The
-resolver is the next thing to build if you continue this work. Without the
-resolver, the tree-walking interpreter and this compiler still accept
-different programs. A language with two back ends often has gaps like this.
+resolver is the next thing to build if you take this further. Without the
+resolver, the tree-walking interpreter and this compiler still accept different
+programs. A language with two back ends often has gaps like this.
 
 ## If you know C
 
-You saw the output of this convention each time you read a disassembly. The
-prologue and epilogue that GCC emits are exactly the bookkeeping above:
+If you read disassembly, you already know this convention. The prologue and
+epilogue that GCC emits are exactly the bookkeeping above:
 
 ```
 push rbp          ; save the caller's frame pointer
@@ -106,17 +108,17 @@ leave             ; undo it
 ret               ; jump back
 ```
 
-`rbp` is the frame base. A local at `[rbp-8]` is the slot arithmetic above,
-and a real register does the work. A debugger can print a stack trace because
-each frame stores the previous frame pointer. The debugger follows that chain
-and gets the call history. The chain is the frame array from this chapter,
-stored as a linked list in memory.
+`rbp` is the frame base. A local at `[rbp-8]` is the slot arithmetic above, done
+in a real register. A debugger can print a stack trace because each frame stores
+the previous frame pointer. The debugger follows that chain to get the list of
+calls. The chain is the frame array from this chapter, kept as a linked list in
+memory.
 
-The convention is also the reason that a stack overflow in C is a segfault, not
-an error. Nothing checks the depth, because a check would cost an instruction
-on each call. This VM checks. The cost is acceptable here, because the VM
-already pays for a dispatch through the switch.
+The convention is also why a stack overflow in C is a segfault, not an error.
+Nothing checks the depth, because a check would cost an instruction on each
+call. This VM checks. The cost is fine here, because the VM already pays for a
+dispatch through the switch.
 
-If you did not read [the virtual machine chapter](/learn/tiny-lang/vm/), read
-it next. This chapter uses the same dispatch loop, with `load_local`, `call`
-and `ret` added, and `div` and `neg` removed.
+If you did not read [the virtual machine chapter](/learn/tiny-lang/vm/), read it
+next. This chapter uses the same dispatch loop, with `load_local`, `call` and
+`ret` added, and `div` and `neg` removed.

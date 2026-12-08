@@ -20,7 +20,7 @@ pub const Error = error{
     Return,
 };
 
-/// The variables of one call. Frame 0 holds the globals. Thus the lookup
+/// The variables of one call. Frame 0 holds the globals. So the lookup
 /// searches the current frame first and frame 0 second. Locals shadow
 /// globals, and nothing else shadows anything.
 const Frame = struct {
@@ -110,7 +110,7 @@ pub const Interpreter = struct {
         if (bound != count) return error.WrongArgCount;
 
         // A function that ends without a `return` gives 0. Only this code
-        // catches `error.Return`. Thus `error.Return` is a jump to this exact
+        // catches `error.Return`. So `error.Return` is a jump to this exact
         // point, not a failure.
         vm.returned = 0;
         vm.exec(decl.b.?) catch |err| switch (err) {
@@ -215,7 +215,7 @@ pub fn main(init: std.process.Init) !void {
         \\print fib(10);
     , out);
 
-    // The parameter is a local. Thus it shadows the global with the same name,
+    // The parameter is a local. So it shadows the global with the same name,
     // and the global does not change when the call returns.
     try out.writeAll("\nshadowing\n");
     try run(

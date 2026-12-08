@@ -8,23 +8,22 @@ order: 2
 import Playground from "../../../components/Playground.astro";
 
 The lexer made a flat list. `1 + 2 * 3` is five tokens in a row, and a row has
-no shape. Nothing in the row tells you which operation occurs first. The job of
+no shape. Nothing in the row tells you which operation happens first. The job of
 the parser is to find the shape, and the shape is a tree.
 
 In the tree for `1 + 2 * 3`, the `+` is at the top, because the `+` is the
-*last* operation. The right operand of the `+` is all of `2 * 3`. A tree runs
-from the deepest node to the top, thus the deepest node runs first. This means
-that **precedence is depth**.
+*last* operation. The right operand of the `+` is all of `2 * 3`. An interpreter
+starts at the deepest node and works up, so the deepest node runs first. So
+**precedence is depth**.
 
-This fact gives a more useful view of the problem. You do not need a rule that
-says `*` binds tighter than `+`. You need `*` to be deeper in the tree. It is
-possible to write a parser that puts `*` deeper, and that parser never reads a
-table.
+This makes the problem easier to think about. You do not need a rule that says
+`*` binds tighter than `+`. You need `*` to be deeper in the tree. A parser can
+put `*` deeper, and that parser never reads a table.
 
 ## The method
 
-Write one function for each precedence level, with the loosest level first.
-Each function gets its operands from the function for the next tighter level.
+Write one function for each precedence level, with the loosest level first. Each
+function gets its operands from the function for the next tighter level.
 
 ```
 comparison  ->  sum   ( "<" | "==" sum )*
@@ -35,11 +34,11 @@ primary     ->  number | name | "(" comparison ")"
 ```
 
 `sum` cannot see a `*`. `sum` asks `product` for each operand. `product` reads
-each multiplication and returns a complete subtree. Thus the multiplication is
-inside the operand of the addition, and that is exactly the meaning of "binds
-tighter". The call chain *is* the precedence table.
+each multiplication and returns a whole subtree. So the multiplication sits
+inside the operand of the addition. That is exactly what "binds tighter" means.
+The call chain *is* the precedence table.
 
-This method is called **recursive descent**. Most production compilers use it,
+The name of this method is **recursive descent**. Most real compilers use it,
 because the code is easy to read.
 
 ## The program
@@ -49,72 +48,72 @@ because the code is easy to read.
 ## What just happened
 
 **`1 + 2 * 3` became `(+ 1 (* 2 3))`**, and `(1 + 2) * 3` became
-`(* (+ 1 2) 3)`. A simple left-to-right order uses the same five tokens as the
-first case, but it makes a completely different tree.
+`(* (+ 1 2) 3)`. The second case has the same five tokens as the first, but a
+completely different tree.
 
 **Parentheses needed no precedence rule.** When `primary` sees a `(`, it starts
-again at the *loosest* level, and then it expects a `)`. Nothing more is
-necessary. Parentheses work for each expression, because they start the chain
-again.
+again at the *loosest* level, and then it expects a `)`. The parser needs
+nothing more. Parentheses work around any expression, because they start the
+chain again.
 
 **`1 - 2 - 3` became `(- (- 1 2) 3)`, not `(- 1 (- 2 3))`.** Subtraction is
 left-associative, and the loop makes it left-associative. Each level reads its
-operators in a `while` loop, and puts the result so far into the left side. If
-the function called itself for the right side instead, the same grammar would
+operators in a `while` loop. It puts the result so far on the left side.
+
+If the function called itself for the right side instead, the same grammar would
 make the other tree. Then the answer would be 2, not -4. A parser for a
-right-associative operator, for example exponentiation in languages that have
-it, intentionally uses that method.
+right-associative operator, such as the power operator in languages that have
+one, uses that method on purpose.
 
 **The full tree is one flat array.** A node holds indices, not pointers. The
-children of a node are a linked list, through the `first` and `next` fields.
-Thus the parser allocates nothing more than the array that it gets. Each node
-has a fixed size, and the program can copy or discard the full tree in one
-step. Production compilers also do this, for the cache behaviour as much as
-for the simplicity.
+children of a node are a linked list, through the `first` and `next` fields. So
+the parser allocates nothing beyond the array that it gets.
 
-**The code gives the error set explicitly, and Zig does not infer it.** These
-functions are mutually recursive, because `primary` calls `expression` again
-for a group in parentheses. Zig cannot infer an error set around a cycle. The
-first version of this snippet did not compile. The error was `dependency loop
-with length 6`, which names the cycle and does not point at one function.
+Each node has the same size, and the program can copy or throw away the whole
+tree in one step. Real compilers do this too. The code is simpler, and the CPU
+cache works better on one array than on nodes all over memory.
+
+**The code writes out the error set, because Zig cannot infer it here.** These
+functions call each other in a circle: `primary` calls `expression` again for a
+group in parentheses. Zig cannot infer an error set around a circle like that.
+
+The first version of this snippet did not compile. The error was
+`dependency loop with length 6`. It names the circle and does not point at any
+one function.
 
 ## Check yourself
 
-The grammar says `while (cond) { ... }`, and the grammar requires the
-parentheses.
-With recursive descent, can the language remove the parentheses and accept
+The grammar says `while (cond) { ... }`, and it requires the parentheses. With
+recursive descent, can the language drop the parentheses and accept
 `while cond { ... }`?
 
 Yes, and many languages do this. Here, the parentheses do no parsing work. The
-condition ends where the block starts. The expression parser stops at the
-brace with no extra code, because a brace is not an operator that the parser
-recognises.
+condition ends where the block starts. The expression parser stops at the brace
+with no extra code, because a brace is not an operator that it knows.
 
-The parentheses give you a better error message when the condition is
-malformed. They also keep the grammar unambiguous if you add a construct
-later, where a brace after an expression has a different meaning. Rust
-requires the braces and warns about the parentheses for exactly this reason.
+The parentheses give a better error message when the condition has a mistake.
+They also keep the grammar clear if you later add a feature where a brace after
+an expression means something else. Rust requires the braces and warns about the
+parentheses for exactly this reason.
 
 ## If you know C
 
-The shape is the same in C. The parser is one of the places where a C
-implementation and a Zig implementation are the most similar. In C, the nodes
-are a `struct Node` with a `kind` enum, a union of payloads, and `struct Node *`
-children.
+The shape is the same in C. The parser is one of the places where C and Zig code
+look the most alike. In C, the nodes are a `struct Node` with a `kind` enum, a
+union of payloads, and `struct Node *` children.
 
 There are two differences. First, indices instead of pointers are a choice in
-both languages. In C, you make that choice when you want to grow the node
-array. Then the growth does not make each reference into the array invalid. Here, the choice also lets the full tree live in a fixed array, with
-no allocator.
+both languages. In C, you choose indices when you want to grow the node array,
+so that growth does not break every reference into it. Here, the choice also
+lets the whole tree live in a fixed array, with no allocator.
 
 Second, in practice a C union payload has no tag. The `kind` field tells you
-which member is live, and nothing checks that the field and the member agree.
-This mismatch is the classic cause of a compiler bug that occurs on only one
-node type. Zig gives you tagged unions for exactly this problem.
+which member is live, and nothing checks that the field and the member agree. A
+mismatch here is a common cause of a compiler bug that shows on only one node
+type. Zig gives you tagged unions for exactly this problem.
 
 The version above avoids the question, because each node has the same fields.
-That design is fine with thirteen node kinds, and it would not be fine with
-fifty.
+That is fine with thirteen node kinds. It would not be fine with fifty.
 
 The next chapter is an interpreter. The interpreter walks this tree and
-produces an answer.
+calculates an answer.

@@ -104,7 +104,7 @@ const Compiler = struct {
             },
             // The caller pushes the arguments in order, and they stay on the
             // stack. The frame base of the callee points at the first argument.
-            // Thus no code copies the arguments.
+            // So no code copies the arguments.
             .call => {
                 var arg = node.first;
                 while (arg) |a| : (arg = c.nodes[a].next) try c.compile(a);
@@ -135,7 +135,7 @@ const Compiler = struct {
                     c.chunk.code[skip].arg = c.chunk.len;
                 }
             },
-            // The body is inline, with a jump around it. Thus a run straight
+            // The body is inline, with a jump around it. So a run straight
             // through the program does not go into a function that no code
             // called.
             .fn_decl => {
@@ -149,7 +149,7 @@ const Compiler = struct {
                     f.param_count += 1;
                 }
                 // The compiler registers the function before it compiles the
-                // body. Thus a function can call itself.
+                // body. So a function can call itself.
                 c.chunk.funcs[c.chunk.func_count] = f;
                 c.chunk.func_count += 1;
 

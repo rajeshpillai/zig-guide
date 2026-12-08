@@ -10,13 +10,13 @@ import Playground from "../../../components/Playground.astro";
 The interpreter walks the tree each time the program runs. Inside a loop, the
 interpreter walks the same subtree on each iteration. It follows the same
 indices, it switches on the same node kinds, and it compares the same variable
-names with the same strings. None of that work depends on the values. Thus
-that work never needs to occur more than one time.
+names with the same strings. None of that work depends on the values. So that
+work only ever needs to happen one time.
 
-A compiler removes that repeated work. The compiler walks the tree **one
-time**. It does not calculate an answer. It writes down the steps, and the
-steps are **bytecode**. Then, to run the program, a loop goes over a flat
-array, not over a tree.
+A compiler removes that repeated work. The compiler walks the tree **one time**.
+It does not calculate an answer. It writes down the steps, and the steps are
+**bytecode**. Then, to run the program, a loop goes over a flat array, not over
+a tree.
 
 ## The program
 
@@ -24,32 +24,32 @@ array, not over a tree.
 
 ## What just happened
 
-**`1 + 2 * 3` became push, push, push, mul, add.** The operands come first,
-and then the operator. That order is a post-order traversal, and it is all
-that you need to translate a tree for a stack machine. When an operator runs,
-its two inputs are the top two values on the stack, because the code for the
-children put them there. No instruction ever names its operands.
+**`1 + 2 * 3` became push, push, push, mul, add.** The operands come first, and
+then the operator. That order is a post-order traversal. It is all that you need
+to turn a tree into code for a stack machine. When an operator runs, its two
+inputs are the top two values on the stack, because the code for the children
+put them there. No instruction ever names its operands.
 
 **Variables became numbers.** The listing shows `load 0` with a comment that
-says `total`, and the comment is only for you. The
-[interpreter chapter](/learn/tiny-lang/interpreter/) showed that the
-interpreter does a linear search over names each time it reads a variable.
-That chapter promised this fix. The search still occurs here, one time for
-each mention, at compile time. At run time, a variable is an array index.
+says `total`, and the comment is only for you. The [interpreter
+chapter](/learn/tiny-lang/interpreter/) showed that the interpreter does a
+linear search over names each time it reads a variable. That chapter promised
+this fix. The search still happens here, but at compile time, one time for each
+mention. At run time, a variable is an array index.
 
-This change is a large part of the reason that compiled languages are faster.
+This change is a large part of why compiled languages are faster.
 
 **The compiler patched the forward jump.** When the compiler emits
 `jmp_if_false`, it does not know the target address, because the body that the
-jump skips does not exist yet. Thus the compiler writes a placeholder and
-remembers its position. When the length of the body is known, the compiler
-writes the real target. This method is called **backpatching**. It lets a
-compiler emit code in one pass over the tree, not two.
+jump skips does not exist yet. So the compiler writes a placeholder and
+remembers where it is. When it knows the length of the body, it writes the real
+target. The name of this method is **backpatching**. It lets a compiler emit
+code in one pass over the tree, not two.
 
 Look at the loop. The compiler patched `jmp_if_false 11`, and it did not patch
 `jmp 2`. The backward jump needed no patch, because the start of the loop is
-already in the code when the compiler emits the jump to it. Forward jumps need
-a patch, and backward jumps do not.
+already in the code when the compiler emits the jump to it. Forward jumps need a
+patch. Backward jumps do not.
 
 **The slot table is not in the program.** The program prints the table at the
 end so that you can read the disassembly, but the bytecode holds only numbers.
@@ -59,7 +59,7 @@ them, but the program does not need them to run.
 ## What this compiler does not do
 
 The compiler ignores `fn`, `return` and calls. The `else` prong in `compile`
-silently skips them. Thus a program that uses functions compiles to bytecode
+quietly skips them. So a program that uses functions compiles to bytecode
 without those functions, and no error tells you.
 
 This is a real limit of the code. To compile functions, you must design a
@@ -70,9 +70,9 @@ This is a real limit of the code. To compile functions, you must design a
 - how the code stores the return address
 - which side removes the arguments after the call
 
-Each of those is a decision with alternatives. Thus calls get
-[their own chapter](/learn/tiny-lang/calls/). Read this compiler first. The
-compiler in that chapter is the same, plus the part that makes calls work.
+Each of those has more than one answer. So calls get [their own
+chapter](/learn/tiny-lang/calls/). Read this compiler first. The compiler in
+that chapter is the same, plus the part that makes calls work.
 
 ## Check yourself
 
@@ -80,36 +80,36 @@ The compiler emits `store` for both `let x = 1;` and `x = 1;`, and it resolves
 both to the same slot. What does that mean for a variable that you declare
 inside a `while` body?
 
-There is only one copy of the variable. The compiler allocates slots by
-*name*, for the full program. Thus a variable inside a loop uses the same slot
-again on each iteration. Two variables with the same name in different
-functions would collide.
+There is only one copy of the variable. The compiler allocates slots by *name*,
+for the full program. So a variable inside a loop uses the same slot again on
+each iteration. Two variables with the same name in different functions would
+collide.
 
 Real compilers give each scope its own range of slots, and free the slots when
 the scope ends. Slots for each scope make locals cheap. This is the same
-bookkeeping that the frames chapter did at run time. This compiler has one
-flat namespace, which is enough for a language without functions.
+bookkeeping that the frames chapter did at run time. This compiler has one flat
+namespace, which is enough for a language without functions.
 
 ## If you know C
 
 C compiles to machine code, not to bytecode, but the middle of the pipeline has
-the same shape. A person who knows compiler output can recognise the
-disassembly above. A real back end is different in two ways.
+the same shape. If you know compiler output, the disassembly above looks
+familiar. A real back end is different in two ways.
 
-First, a real back end has **registers**. A value can stay in a register
-across several operations, and the code does not push and pop the value.
+First, a real back end has **registers**. A value can stay in a register across
+several operations, and the code does not push and pop the value.
 
-The decision about which values go in which registers is called register
-allocation. A large part of the complexity of a real compiler is in register
-allocation. A stack machine does not have this problem at all. That is the
-reason that many bytecode VMs are stack machines, and the reason that they are
-slower. Lua and Dalvik made the other choice, and allocate registers.
+The choice of which values go in which registers has the name register
+allocation. Much of the hard work in a real compiler is register allocation. A
+stack machine does not have this problem at all. That is why many bytecode VMs
+are stack machines, and why they are slower. Lua and Dalvik made the other
+choice, and allocate registers.
 
-Second, a real back end optimises. Optimisation is possible because the
-bytecode is now a data structure that you can change. `push 1, push 2, add`
-can become `push 3` before anything runs. This compiler does none of that, but
-it could. That possibility is the reason that compiled code can run faster than
-interpreted code, and not only because some of its work occurred earlier.
+Second, a real back end optimises. Optimisation is possible because the bytecode
+is now a data structure that you can change. `push 1, push 2, add` can become
+`push 3` before anything runs. This compiler does none of that, but it could.
+That is the other reason that compiled code can run faster than interpreted
+code. It is not only that some of the work happened earlier.
 
 The next chapter is the virtual machine. The virtual machine runs the bytecode
 that this compiler wrote.

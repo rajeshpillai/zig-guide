@@ -20,7 +20,7 @@ pub const Kind = enum {
     ret,
 };
 
-/// Children are a linked list, not a slice. Thus the full tree is in one flat
+/// Children are a linked list, not a slice. So the full tree is in one flat
 /// array, and each node has a fixed size. `first` starts the list, and `next`
 /// continues it.
 pub const Node = struct {
@@ -75,7 +75,7 @@ pub const Parser = struct {
 
     // Each level reads its own operators, and gets its operands from the next
     // level. That call order *is* the precedence. `product` binds tighter than
-    // `sum`, because `sum` asks `product` for both sides before it examines `+`.
+    // `sum`, because `sum` asks `product` for both sides before it looks at `+`.
 
     pub fn expression(p: *Parser) Error!u32 {
         return p.comparison();

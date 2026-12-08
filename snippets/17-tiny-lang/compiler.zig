@@ -61,7 +61,7 @@ pub const Compiler = struct {
 
     /// Resolve a name to a number, one time, here. This is the fix that the
     /// interpreter chapter promised. At run time a variable is an array index,
-    /// and the string comparison on each read does not occur.
+    /// and the string comparison on each read does not happen.
     fn slot(c: *Compiler, name: []const u8) Error!i64 {
         for (c.chunk.slots[0..c.chunk.slot_count], 0..) |candidate, i| {
             if (std.mem.eql(u8, candidate, name)) return @intCast(i);
