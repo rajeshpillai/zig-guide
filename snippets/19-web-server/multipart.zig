@@ -57,7 +57,7 @@ pub fn parse(body: []const u8, boundary: []const u8, out: []Part, scratch: []u8)
     // the two bytes. In an image, they corrupt the data.
     const delim = std.mem.print(scratch, "\r\n--{s}", .{boundary}) catch return error.Malformed;
 
-    // The first boundary has no CRLF before it. Thus the parser starts as if
+    // The first boundary has no CRLF before it. So the parser starts as if
     // the CRLF is there.
     var cursor: usize = if (std.mem.startsWith(u8, body, delim[2..])) delim.len - 2 else return error.Malformed;
 

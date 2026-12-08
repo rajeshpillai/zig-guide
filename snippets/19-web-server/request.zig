@@ -27,7 +27,7 @@ pub const Error = error{ Malformed, TooManyHeaders };
 pub fn parse(bytes: []const u8, storage: [][2][]const u8) Error!Request {
     // The header section ends at the first blank line. All bytes after it are
     // the body. To find that boundary is the framing problem. HTTP gives no
-    // length at the start, thus the parser reads until it finds CRLF CRLF.
+    // length at the start, so the parser reads until it finds CRLF CRLF.
     const split = std.mem.find(u8, bytes, "\r\n\r\n") orelse return error.Malformed;
     const head = bytes[0..split];
     const body = bytes[split + 4 ..];
@@ -50,7 +50,7 @@ pub fn parse(bytes: []const u8, storage: [][2][]const u8) Error!Request {
             line[0..colon],
             // Remove optional whitespace after the colon, and only after it. A
             // space before the colon is malformed. If the parser accepts that
-            // space, request smuggling can occur.
+            // space, request smuggling can happen.
             std.mem.trimStart(u8, line[colon + 1 ..], " \t"),
         };
         count += 1;

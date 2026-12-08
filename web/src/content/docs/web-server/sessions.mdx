@@ -8,17 +8,16 @@ order: 6
 import Playground from "../../../components/Playground.astro";
 
 HTTP has no memory. Each request comes with no information about the requests
-before it. Because of this property, you can restart, replicate and
-load-balance a server, and no user sees a difference.
+before it. Because of that, you can restart a server, run copies of it, and
+spread load across them, and no user sees a difference.
 
 A cookie is the smallest possible solution to this problem. The server sends
 `Set-Cookie: session=abc`, and the client sends `Cookie: session=abc` on each
-later request. That is the full mechanism. The server trusts a string that the
-client stores and can edit.
+later request. That is the whole mechanism. The server trusts a string that the
+client keeps and can edit.
 
-Thus a session cookie holds an **identifier**, not information. If you put
-`user=admin` in a cookie, any person can log in as admin if they edit the
-cookie.
+So a session cookie holds an **identifier**, not information. If you put
+`user=admin` in a cookie, anyone can edit the cookie and log in as admin.
 
 ## The program
 
@@ -27,62 +26,61 @@ cookie.
 ## What the program did
 
 **The parse is a split on `;`, then on `=`.** There is no percent-decoding,
-because cookies have no encoding. Thus a value cannot contain a semicolon or a
-space. For this reason, session ids are hex. Hex never contains those
-characters, thus the problem does not occur.
+because cookies have no encoding. So a value cannot contain a semicolon or a
+space. That is why session ids are hex. Hex never contains those characters, so
+the problem cannot come up.
 
 **The parser ignored `novalue`.** An item with no `=` is not a cookie. The
-parser removes the item, and it does not make an empty value.
+parser drops the item. It does not make an empty value.
 
 **The second line kept its inner spaces.** `  spaced = value ` gave the name
-`spaced ` and the value ` value`, with the spaces. The parser removes
-whitespace around each *pair*, not inside the pair. The grammar does not allow
-those spaces, and browsers never send them. Thus a strict rule here costs
-nothing.
+`spaced ` and the value ` value`, with the spaces. The parser removes whitespace
+around each *pair*, not inside the pair. The grammar does not allow those
+spaces, and browsers never send them. So a strict rule here costs nothing.
 
 A parser that removes spaces inside the pair accepts input that a stricter
-parser later in the chain rejects. When two parsers do not agree about the same
+parser later in the chain refuses. When two parsers disagree about the same
 bytes, an attacker can use the difference.
 
-The program uses a fixed seed. Thus the output is the same on each build. A
-real server must never do this.
+The program uses a fixed seed, so the output is the same on every build. A real
+server must never do this.
 
-If the ids are predictable, any person can
-calculate a valid session. Use `std.Random.IoSource`, which gets bytes from the
-operating system through the `Io` interface. Sixteen bytes is 128 bits. With
-that many possible ids, no person can guess an id.
+If the ids are predictable, anyone can calculate a valid session. Use
+`std.Random.IoSource`, which gets bytes from the operating system through the
+`Io` interface. Sixteen bytes is 128 bits. With that many possible ids, nobody
+can guess one.
 
 **The security comes from the attributes on the cookie.** Each attribute stops
-a specific attack:
+one attack:
 
-- With `HttpOnly`, JavaScript cannot read the cookie. Thus a cross-site
-  scripting bug cannot copy the id. A script on the page can still act as the
-  user while the page is open. Thus this attribute does not fix XSS.
+- With `HttpOnly`, JavaScript cannot read the cookie. So a cross-site scripting
+  bug cannot copy the id. A script on the page can still act as the user while
+  the page is open. So this attribute does not fix XSS.
 - `Secure` stops the cookie on plain HTTP. On plain HTTP, any device on the path
   can read the cookie.
-- With `SameSite=Lax`, the browser does not send the cookie on cross-site
-  POSTs. This stops most cross-site request forgery.
+- With `SameSite=Lax`, the browser does not send the cookie on cross-site POSTs.
+  This stops most cross-site request forgery.
 - `Max-Age` gives the cookie an end. After that end, the browser does not send
-  the cookie. A stolen id stops working only when the server expires the id. You
-  must build that part.
+  the cookie. A stolen id stops working only when the server expires it. You
+  must build that
+part yourself.
 
-Without these attributes, there are several well-known ways to steal the
-session.
+Without these attributes, there are several well-known ways to steal a session.
 
 ## Check yourself
 
 The server stores the id and finds the session in its own memory. What breaks
 when you run a second copy of the server behind a load balancer?
 
-The answer: a request that goes to the other machine has a session id that the
-other machine never saw. Thus the session of the user ends at random times. When there
-is more than one process, the session storage must move to a shared place, for
-example Redis or a database.
+A request that goes to the other machine carries a session id that this machine
+never saw. So the user's session ends at random times. With more than one
+process, the session storage must move to a shared place, such as Redis or a
+database.
 
-There is also a different method: put the data in the cookie and sign the
-cookie. Then each server can verify the cookie without shared state. A signed
-cookie or a JWT works this way. This method removes the lookup, but it adds a
-new problem: you cannot revoke something that you do not store.
+There is another method: put the data in the cookie and sign it. Then every
+server can check the cookie with no shared state. A signed cookie or a JWT works
+this way. This removes the lookup, but it adds a new problem: you cannot cancel
+something that you do not store.
 
 ## If you know C
 
@@ -93,17 +91,16 @@ problems:
 - It joins a sequence of delimiters into one. Here, this loses nothing, but in
   other formats it loses data.
 
-C makes the random number more difficult. The usual random function in C is
-`rand()`: a linear congruential generator, with the clock as the seed. Thus a
-person who knows approximately when the session started can calculate the id.
-This problem was a real vulnerability in real products more than one time. The
-correct source is `/dev/urandom` or `getrandom()`. People use `rand()` anyway,
-because it is one call and needs no error handling.
+C makes the random number harder. The usual random function in C is `rand()`: a
+simple formula, often seeded from the clock. So anyone who knows about when the
+session started can calculate the id. This mistake was a real hole in real
+products more than once. The correct source is `/dev/urandom` or `getrandom()`.
+People use `rand()` anyway, because it is one call and needs no error handling.
 
-Zig does not give that easy path. Zig removed `std.crypto.random`. Thus you give
-the secure source to the code as a parameter, the same as any other capability:
+Zig does not offer that easy path. Zig removed `std.crypto.random`. So you pass
+the secure source to the code as a parameter, like any other capability:
 `std.Random.IoSource` over the `Io` that you already have. That costs one line
-of setup, and there is no easy insecure option that you can use by mistake.
+of setup, and there is no easy, insecure option to use by mistake.
 
 Next: [a template engine](/learn/web-server/templates/), so the HTML is not in
 string literals.

@@ -28,7 +28,7 @@ fn lookup(bindings: []const Binding, name: []const u8) ?[]const u8 {
 }
 
 /// The engine escapes `{{name}}`, but not `{{{name}}}`. To turn off escaping,
-/// you need three braces. Thus the safe form is shorter to type, and the
+/// you need three braces. So the safe form is shorter to type, and the
 /// dangerous form is easy to see in a diff.
 pub fn render(template: []const u8, bindings: []const Binding, out: *std.Io.Writer) !void {
     var i: usize = 0;

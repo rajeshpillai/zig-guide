@@ -39,9 +39,9 @@ pub fn percentDecode(dest: []u8, src: []const u8) Reject![]u8 {
 
 /// Change a request target into a path under the document root, or refuse.
 ///
-/// The order is important. The decode occurs first. A check that runs before
+/// The order is important. The decode happens first. A check that runs before
 /// the decode sees `%2e%2e`, which looks harmless. But the filesystem still
-/// gets `..`. Directory traversal bugs occur in code that checked the
+/// gets `..`. Directory traversal bugs happen in code that checked the
 /// incorrect string.
 pub fn safePath(dest: []u8, target: []const u8) Reject![]const u8 {
     // A query string is not part of the path.
@@ -50,7 +50,7 @@ pub fn safePath(dest: []u8, target: []const u8) Reject![]const u8 {
     const decoded = try percentDecode(dest, raw);
 
     // A nul byte makes the name shorter for code that later uses it as a C
-    // string. Thus `/safe.txt\x00../../etc/passwd` can pass a suffix check
+    // string. So `/safe.txt\x00../../etc/passwd` can pass a suffix check
     // and still open a different file.
     if (std.mem.findScalar(u8, decoded, 0) != null) return error.Traversal;
 

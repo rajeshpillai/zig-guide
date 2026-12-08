@@ -76,7 +76,7 @@ pub fn main(init: std.process.Init) !void {
         if (find(cookies, "missing") == null) "absent" else "present",
     });
 
-    // A fixed seed, thus this page prints the same text each time. A real
+    // A fixed seed, so this page prints the same text each time. A real
     // server must not do this. If a person can predict a session id, that
     // person can take the session. Use `std.Random.IoSource` over the `Io`
     // that you already have. (Older code uses `std.crypto.random`. Zig

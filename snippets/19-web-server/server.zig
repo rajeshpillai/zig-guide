@@ -21,7 +21,7 @@ fn serve(server: *std.Io.net.Server, io: std.Io) void {
     var reader = conn.reader(io, &read_buf);
 
     // Read until the blank line. HTTP does not give a length at the start.
-    // Thus the server cannot know how much to read. The server reads until it
+    // So the server cannot know how much to read. The server reads until it
     // finds the end of the header section. After that, Content-Length gives
     // the size of a body.
     var raw: [4096]u8 = undefined;
@@ -75,7 +75,7 @@ pub fn main(init: std.process.Init) !void {
     var file_writer = std.Io.File.stdout().writerStreaming(io, &buf);
     const out = &file_writer.interface;
 
-    // Port 0 asks the OS for a free port. Thus the server cannot use the same
+    // Port 0 asks the OS for a free port. So the server cannot use the same
     // port as a different program on the machine.
     const any_port = try std.Io.net.IpAddress.parse("127.0.0.1", 0);
     var server = try any_port.listen(io, .{});
@@ -100,7 +100,7 @@ pub fn main(init: std.process.Init) !void {
         var reader = stream.reader(io, &read_buf);
 
         // Read until the peer closes the connection. Do not read line by line.
-        // The server sent `Connection: close`, thus the end of the stream is
+        // The server sent `Connection: close`, so the end of the stream is
         // the end of the response. Only this framing rule needs no header.
         var response: [2048]u8 = undefined;
         var got: usize = 0;

@@ -18,16 +18,14 @@ name=ada&ok=1
 ```
 
 A request has a request line, some headers, a blank line, and a body. That is
-the full format, and you can implement it without a library.
+the whole format, and you can write a parser for it without a library.
 
-The difficult part is the blank line. The purpose of the blank line seems
-simple, but it is not.
+The hard part is the blank line. Its job looks simple, but it is not.
 
-HTTP gives **no length at the start**. A server that
-reads from a socket cannot know how many bytes are in this request. Thus the
-server cannot ask for that number of bytes. The server must read until the
-header section ends. After that, `Content-Length` tells the server the size of
-the body.
+HTTP gives **no length at the start**. A server that reads from a socket cannot
+know how many bytes this request has. So it cannot ask for that many bytes. It
+must read until the headers end. After that, `Content-Length` tells the server
+the size of the body.
 
 This is the framing problem from the [networking](/learn/networking/framing/)
 section. The HTTP solution is a delimiter: `\r\n\r\n`.
@@ -49,72 +47,69 @@ steps:
 The parser needs no state machine and no buffering, because the full request is
 already in memory.
 
-**The parser found `Content-Type`, but the client sent `content-type`.** Header
-names are case-insensitive, and the parser must handle this from the start.
-`curl` sends `Host`, HTTP/2 clients use lowercase for all names, and a
-hand-written client sends the text that its author typed. A parser that
-compares names exactly works with the client that you used for the test. It
-fails with the other clients.
+**The parser found `Content-Type`, but the client sent `content-type`.** Upper
+and lower case do not matter in header names, and the parser must handle that
+from the start. `curl` sends `Host`, HTTP/2 clients use lower case for every
+name, and a hand-written client sends whatever its author typed. A parser that
+compares names exactly works with the client that you tested with. It fails with
+the others.
 
 **The parser removes whitespace after the colon, but not before the colon.**
 `Host: example.com` and `Host:example.com` are both correct.
-`Host : example.com` is malformed. To accept it anyway seems safe, but it is
-not safe.
+`Host : example.com` is not valid. To accept it anyway looks safe, but it is
+not.
 
-Sometimes two systems in a chain do not agree about which requests
-are valid. Then an attacker can make one system see a request that the other
-system did not see. Request smuggling uses this problem. Strict parsing
-prevents it.
+Sometimes two systems in a chain disagree about which requests are valid. Then
+an attacker can make one system see a request that the other system did not see.
+The name of this attack is request smuggling. Strict parsing stops it.
 
-**The parser copied nothing.** Each field is a slice of the original bytes.
-The request is a view of the buffer that the socket filled. Thus parsing
-allocates nothing. The request is valid for exactly as long as that buffer is
-valid.
+**The parser copied nothing.** Each field is a slice of the original bytes. The
+request is a view of the buffer that the socket filled. So the parse allocates
+nothing. The request is good for exactly as long as that buffer is.
 
-**The parser rejected four malformed requests:**
+**The parser rejected four broken requests:**
 
 - A request line with no version.
 - A request line with too many parts.
 - A header with no colon.
 - A request that stops before the blank line.
 
-The parser returns an error for each request, and it does not guess.
+The parser returns an error for each one. It does not guess.
 
 ## Check yourself
 
-The parser takes `[]const u8` and has no socket. Why is this important?
+The parser takes `[]const u8` and has no socket. Why does that matter?
 
-The answer: because of this property, this page can run the parser. The same
-property lets you do three more things without a network:
+Because of it, this page can run the parser. It also lets you do three more
+things without a network:
 
 - Unit-test the parser.
-- Fuzz the parser with a corpus of malformed requests.
+- Fuzz the parser with a set of broken requests.
 - Use the parser again in a client. A *response* has the same shape: a status
   line, headers, a blank line, a body.
 
-The status line needs its own split. This parser wants exactly three fields,
-and a reason phrase such as `Not Found` contains a space. A parser that reads
-from a socket is testable only when a server runs.
+The status line needs its own split. This parser wants exactly three fields, and
+a reason phrase such as `Not Found` contains a space. You can test a parser that
+reads from a socket only while a server runs.
 
-All protocol parsers in this guide use this design. Thus most of the networking
-chapters run in a browser. The next chapter puts a socket in front of this
-parser, and the parser does not change.
+Every protocol parser in this guide works this way. That is why most of the
+networking chapters run in a browser. The next chapter puts a socket in front of
+this parser, and the parser does not change.
 
 ## If you know C
 
-The C version uses `strstr` for the blank line and `strtok` for the other
-parts. Both choices have a cost.
+The C version uses `strstr` for the blank line and `strtok` for the other parts.
+Both choices have a cost.
 
-`strtok` writes `\0` over each delimiter, and thus it destroys the buffer while
-it reads. For a request, this is frequently acceptable, because you do not need
-the request again. But `strtok` also joins a sequence of delimiters into one.
-Thus an empty header line disappears, and that empty line marks the end of the
-headers. For this reason, parsers that use `strtok` usually find the blank line
-in a separate step.
+`strtok` writes `\0` over each delimiter, so it destroys the buffer as it reads.
+For a request, that is often fine, because you do not need the request again.
+But `strtok` also joins a sequence of delimiters into one. So an empty header
+line disappears, and that empty line marks the end of the headers. That is why
+parsers that use `strtok` usually find the blank line in a separate step.
 
-Also, each field is a `char *` into the buffer, with no length. Thus "header
-value" and "the rest of the request after this point" have the same type. Because
-of this, a bug can read a request body as a header value.
+Also, each field is a `char *` into the buffer, with no length. So "header
+value" and "the rest of the request after this point" have the same type.
+Because of this, a bug can read a request body as a header value.
 
 Next: [the server](/learn/web-server/server/), which is this parser with a
 socket in front of it.

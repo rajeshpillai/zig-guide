@@ -7,7 +7,7 @@ const path_util = @import("static.zig");
 pub const Param = struct { name: []const u8, value: []const u8 };
 
 /// In a query string, `+` means a space. In a path, `+` does not mean a space.
-/// Thus this function is separate from the path decoder. It is not a flag.
+/// So this function is separate from the path decoder. It is not a flag.
 fn decodeQueryValue(dest: []u8, src: []const u8) ![]u8 {
     var swapped: [256]u8 = undefined;
     if (src.len > swapped.len) return error.TooLong;

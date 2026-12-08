@@ -7,22 +7,20 @@ order: 8
 
 import Playground from "../../../components/Playground.astro";
 
-Each other format in this section has a delimiter that the specification
-fixes. `&` separates query parameters, `;` separates cookies, and `\r\n\r\n`
-ends the headers. You can write the delimiter into the parser.
+Every other format in this section has a delimiter that the specification fixes.
+`&` separates query parameters, `;` separates cookies, and `\r\n\r\n` ends the
+headers. You can write the delimiter into the parser.
 
-`multipart/form-data` cannot do that. The bytes of a file can be any value,
-and they can include any delimiter that you select. Thus the **client**
-selects a string, checks that the data does not contain the string, and
-announces the string:
+`multipart/form-data` cannot do that. The bytes of a file can be anything, so
+they can contain any delimiter that you pick. So the **client** picks a string,
+checks that the data does not contain it, and names it:
 
 ```
 Content-Type: multipart/form-data; boundary=----zig42
 ```
 
-The parser reads the delimiter from a header, and then searches for the
-delimiter. For this reason, the multipart parser is separate from the
-urlencoded parser. It is not a variation of the urlencoded parser.
+The parser reads the delimiter from a header, and then searches for it. That is
+why the multipart parser is its own parser, not a variant of the urlencoded one.
 
 ## The program
 
@@ -30,95 +28,92 @@ urlencoded parser. It is not a variation of the urlencoded parser.
 
 ## What the program did
 
-**The body has two parts, and only one part is a file.** Both parts come in
-the same way. The difference is a `filename` attribute in the
-`Content-Disposition` header. If the attribute is present, the part is a file.
-If the attribute is absent, the part is an ordinary field.
+**The body has two parts, and only one part is a file.** Both parts arrive the
+same way. The difference is a `filename` attribute in the `Content-Disposition`
+header. If the attribute is there, the part is a file. If it is not, the part is
+a normal field.
 
-A form can contain
-the two types together. Thus an upload handler is also a form handler.
+A form can mix the two. So an upload handler is also a form handler.
 
 **The photo is 9 bytes, not 11.** The data is `PNG\r\ndata`, and the body has
 `\r\n` immediately before the next boundary line. Those two bytes are part of
 the **delimiter**, not part of the file.
 
 A parser that keeps the two bytes adds `\r\n` to each uploaded file. In a text
-field, you will never see the difference. In a PNG, the two bytes corrupt the
+field, you will never see the difference. In a PNG, the two bytes damage the
 last chunk. In a ZIP, they break the central directory. A checksum comparison
-fails, and an examination of the file does not show the cause. The demo prints
-the two numbers, thus you can check this yourself.
+fails, and a look at the file does not show why. The demo prints the two
+numbers, so you can check this yourself.
 
-**The filename came as `../../etc/passwd`.** An attacker tries exactly this,
-and the sanitised form is `passwd`. This is the same traversal as in the static
-files chapter, but in the opposite direction. That chapter was about an
-unauthorised **read**. This chapter is about an unauthorised **write**, to any
+**The filename came as `../../etc/passwd`.** An attacker tries exactly this, and
+the cleaned name is `passwd`. This is the same traversal as in the static files
+chapter, in the other direction. That chapter was about a **read** that should
+not happen. This chapter is about a **write** that should not happen, to any
 place where the process can write. The usual result is a web shell: a script
 that the attacker puts into a directory that the server also serves.
 
-**The sanitiser also removes backslashes.** A Windows client can legitimately
-send `C:\Users\me\photo.png`. A parser that removes only `/` stores a file with
-a path in its name. On a Unix server, that name is only ugly. If the name
-reaches a Windows filesystem, the name is a traversal again.
+**The sanitiser also removes backslashes.** A Windows client can send
+`C:\Users\me\photo.png`, and that is valid. A parser that removes only `/`
+stores a file with a path in its name. On a Unix server, that name is only ugly.
+If the name reaches a Windows filesystem, the name is a traversal again.
 
-**The safe filename is not the sent filename.** You can show the string from
-the client as a name. You must not use the string as a name to open. The two
-uses need different handling. When code mixes the two uses, `..` gets to the
-filesystem.
+**The safe filename is not the sent filename.** You can show the client's string
+as a name. You must not open a file by that name. The two uses need different
+handling. When code mixes them, `..` reaches the filesystem.
 
 ## Limits of this parser
 
-The parser needs the full body in memory. Real uploads are too large for that.
-A program cannot keep a 2 GB file in a buffer before it parses the file. Thus a
-production parser is a state machine, and reads give data to the state machine.
-The parser sends out each part while the data streams through, and writes file
-data directly to disk.
+The parser needs the full body in memory. Real uploads are too large for that. A
+program cannot hold a 2 GB file in a buffer before it parses it. So a real
+parser is a state machine, and each read feeds it more data. The parser hands
+out each part as the data flows through, and writes file data straight to disk.
 
 That design changes the code very much, but it changes none of the decisions
 above:
 
-- The client still selects the boundary.
+- The client still picks the boundary.
 - The last `\r\n` is still part of the delimiter.
 - The filename is still untrusted.
 
-One problem becomes more difficult. A boundary can come split across two reads.
-Thus the matcher must keep partial state. Framing is the same problem for all
-protocols.
+One problem gets harder. A boundary can arrive split across two reads, so the
+matcher must remember a partial match. Framing is the same problem in every
+protocol.
 
 ## Check yourself
 
-The client promises that the boundary is not in the data. What must a server
-do if the boundary is in the data?
+The client promises that the boundary is not in the data. What must a server do
+if the boundary is in the data?
 
-The answer: nothing special. If the boundary is inside a file, the parser
-splits that file at exactly that point. The parser reads the data after that
-point as the head of another part. Usually the result is a parse error, not two
-files. Nothing tells you which result occurred, because there is no length to
-compare. If the file data also contains a `Content-Disposition` line and a
-blank line, you cannot see the split.
+Nothing special. If the boundary is inside a file, the parser splits that file
+at exactly that point. The parser reads the data after that point as the head of
+another part. Usually the result is a parse error, not two files. Nothing tells
+you which result happened, because there is no length to check. If the file data
+also contains a `Content-Disposition` line and a blank line, you cannot see the
+split.
 
-This is a real weakness of the design, and no validation fixes it. Long, random
-boundaries make a collision unlikely. Browsers make a fixed prefix plus 16
-random characters. Thus an accidental collision does not occur in practice. A
-deliberate collision needs an attacker who already controls the boundary. That
-attacker can already send all the parts that they want.
+This is a real weakness of the design, and no check fixes it. Long, random
+boundaries make a collision unlikely. Browsers use a fixed prefix plus 16 random
+characters, so a collision by accident does not happen in practice. A collision
+on purpose needs an attacker who already picks the boundary. That attacker can
+already send any parts that they want.
 
 ## If you know C
 
-The search uses `memmem`, not `strstr`, because file data contains nul bytes.
-Thus all C string functions are incorrect here. Suppose code calls `strlen` on
-the contents of a part. Then `strlen` stops at the first nul byte, and the code
+The search uses `memmem`, not `strstr`, because file data contains nul bytes. So
+every C string function is wrong here. Suppose code calls `strlen` on the
+contents of a part. Then `strlen` stops at the first nul byte, and the code
 loses the rest of the file.
 
-The other hazard in C is the filename. `basename()` is the obvious tool, and it
+The other danger in C is the filename. `basename()` is the obvious tool, and it
 has two problems:
 
 - The POSIX version can change its argument.
 - No version rejects `..`, because `basename("..")` is `".."`.
 
 Then `open(dir_fd, name)` with that name writes into the parent directory. The
-sanitiser above rejects `..` explicitly. If the sanitiser returned a plausible
-name for a dangerous input, it would hide the problem. When it returns nothing,
-the caller must handle the problem.
+sanitiser above refuses `..` by name. If it returned a name that looks fine for
+a dangerous input, it would hide the problem. When it returns nothing, the
+caller must handle the problem.
 
 ## The end of this section
 

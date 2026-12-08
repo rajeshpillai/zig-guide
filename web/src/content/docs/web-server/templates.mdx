@@ -7,16 +7,16 @@ order: 7
 
 import Playground from "../../../components/Playground.astro";
 
-Until now, each response was a string literal in Zig source. That method does
-not work for long. People must edit HTML without a new compile. Also, when a
-program makes a page from joined strings, the markup and the data are the same
-type of thing.
+Until now, each response was a string literal in Zig source. That does not work
+for long. People must be able to edit HTML without a new compile. Also, when a
+program joins strings to make a page, the markup and the data become the same
+kind of thing.
 
 A template engine keeps the markup and the data separate. The engine reads a
-file with holes in it, fills the holes, and sends the result. To fill the holes
-is a substring search, and you can write that code in an afternoon.
+file with holes in it, fills the holes, and sends the result. The fill is a
+substring search, and you can write it in an afternoon.
 
-The important part is what occurs when the value contains `<`.
+The hard part is what happens when a value contains `<`.
 
 ## The program
 
@@ -25,78 +25,76 @@ The important part is what occurs when the value contains `<`.
 ## What the program did
 
 **The script tag became harmless.** The binding for `name` was
-`<script>alert('xss')</script>`, and the page got `&lt;script&gt;...`. A
-browser shows that text as text. Without escaping, a guest book runs the
-JavaScript of any person in the session of each visitor. That script can then
-use the session cookie from the last chapter.
+`<script>alert('xss')</script>`, and the page got `&lt;script&gt;...`. A browser
+shows that text as text. Without escaping, a guest book runs anyone's JavaScript
+in every visitor's session. That script can then use the session cookie from the
+last chapter.
 
-**Escaping is the default. To stop escaping, you must type more.** The engine
+**Escaping is the default. To turn it off, you must type more.** The engine
 escapes `{{name}}`, and it does not escape `{{{banner}}}`. You need an extra
-brace to turn off escaping. Thus the safe form is shorter to type.
+brace to turn off escaping, so the safe form is shorter to type.
 
-The dangerous
-form uses three braces, and three braces are easy to see in a code review.
-Template engines that made escaping opt-*in* all have lists of security
-vulnerabilities (CVEs).
+The dangerous form uses three braces, and three braces are easy to see in a code
+review. Template engines that made escaping opt-*in* all have long lists of
+security holes (CVEs).
 
 **The engine escapes five characters, not three.** `&`, `<` and `>` are the
-obvious ones. The two quote characters are important because a value is not
-always in a text node. An attribute is a different context. In an attribute, a
-quote ends the attribute, and all text after the quote is markup. An escaper
-that handles only the first three characters is safe in one context and broken
-in the other context.
+obvious ones. The two quote characters matter because a value is not always in a
+text node. An attribute is a different context. In an attribute, a quote ends
+the attribute, and all text after the quote is markup. An escaper that handles
+only the first three characters is safe in one context and broken in the other.
 
-**A binding that does not exist printed `[missing:absent]`, not an empty string.** Suppose
-a page shows a blank in the place of a price. That bug gets into production,
-because the blank looks like a design choice. A person sees a visible marker
-the first time that they look at the page.
+**A binding that does not exist printed `[missing:absent]`, not an empty
+string.** Suppose a page shows a blank where a price should be. That bug reaches
+production, because the blank looks like a design choice. Someone notices a
+visible marker the first time that they look at the page.
 
 **The engine printed the unterminated `{{unclosed` without a change.** The text
 is a typo in the template. It is more useful to show the typo than to hide the
-rest of the page. If the engine hides the page, it searches for a `}}` that
+rest of the page. The page disappears if the engine searches on for a `}}` that
 does not exist.
 
 ## Check yourself
 
 The escaper is correct for HTML text and for quoted attribute values. Where is
-the escaper incorrect?
+it wrong?
 
-The answer: inside a `<script>` block and inside a URL.
+Inside a `<script>` block and inside a URL.
 
 - `<a href="{{link}}">` with the value `javascript:alert(1)` has correct
   escaping, and the script still runs. In a URL, the problem is the *scheme*,
   not the characters.
 - A value in JavaScript needs JavaScript escaping. Inside a string literal,
   `</script>` ends the block, and the quotes have no effect on that.
-- The escaper is also incorrect in an unquoted attribute. In
-  `<a href={{link}}>`, the value ends at the first space. Thus a value such as
+- The escaper is also wrong in an attribute with no quotes. In
+  `<a href={{link}}>`, the value ends at the first space. So a value such as
   `x onmouseover=alert(1)` becomes new markup, and it uses none of the five
   escaped characters.
 
-Thus production engines are **context-aware**. They parse enough of the HTML to
-know if a hole is in text, an attribute, a URL or a script. Then they use a
+So real engines are **context-aware**. They parse enough of the HTML to know
+whether a hole is in text, an attribute, a URL or a script. Then they use a
 different escaper for each context. The Go `html/template` package does this,
-and it is the standard reference. A single escaper is much better than no
-escaper, but it is not sufficient alone.
+and it is the usual reference. One escaper is much better than none, but it is
+not enough on its own.
 
 ## If you know C
 
-Substitution in C is a loop with a search. The loop uses much pointer
-arithmetic to calculate how much to copy between holes. This code is one of the
-easier things to write in C, because all values are a length and an offset.
+In C, the fill is a loop with a search, with plenty of pointer arithmetic to
+calculate how much to copy between holes. It is one of the easier things to
+write in C, because every value is a length and an offset.
 
-The escaping is more difficult, because of the size. The escaped string is
-longer than the input. If the input is all double quotes, the escaped string is
-six times longer, because `&quot;` is six characters. Thus the output buffer
-cannot have the length of the input. You have three choices:
+The escaping is harder, because of the size. The escaped string is longer than
+the input. If the input is all double quotes, the escaped string is six times
+longer, because `&quot;` is six characters. So the output buffer cannot have the
+length of the input. You have three choices:
 
 - Calculate the size in a first pass.
 - Make the buffer larger while you write.
 - Write directly to the socket.
 
-The version above writes directly to the writer. Thus it never needs to know
-the size. Usually that is the correct choice, because the full escaped text is
-never necessary in memory.
+The version above writes straight to the writer, so it never needs to know the
+size. That is usually the right choice, because the program never needs the
+whole escaped text in memory.
 
 ## The state of this section
 
@@ -112,9 +110,8 @@ The seven chapters until now do these tasks:
 
 Together, the chapters make a small web server.
 
-The parts that are not in this section are mostly about scale, not about new ideas: keep-alive,
-chunked bodies, compression, TLS, and concurrency.
-[Many clients](/learn/networking/many-clients/) shows concurrency. File
-uploads have their own chapter, [File Uploads](/learn/web-server/multipart/),
-because `multipart/form-data` is a second body format. It is not a variation of
-the first format.
+The parts that are not in this section are mostly about scale, not new ideas:
+keep-alive, chunked bodies, compression, TLS, and concurrency. [Many
+clients](/learn/networking/many-clients/) shows concurrency. File uploads have
+their own chapter, [File Uploads](/learn/web-server/multipart/), because
+`multipart/form-data` is a second body format, not a variant of the first.
