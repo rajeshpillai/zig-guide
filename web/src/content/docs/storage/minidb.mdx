@@ -94,11 +94,5 @@ the number of tables: for ten tables, there are millions of join orders. So
 planners search, and do not list every plan. Because of the search, the same
 query can get a different plan on a different day.
 
-## The end of this section
-
-These five chapters built append-only records, a lock, an index, a write-ahead
-log and a query planner. Every database has these parts.
-
-If you would rather use these parts than build them, the database recipes
-connect to SQLite, Redis and PostgreSQL from Zig. The ORM builds the layer above
-them.
+Next: [a B+tree](/learn/storage/btree/), the structure behind the index that the
+planner picks.

@@ -1,0 +1,135 @@
+---
+title: A B+Tree
+description: The index behind most databases. It stays short however the keys arrive, and each level costs one page read.
+section: Data and Storage
+order: 6
+---
+
+import Playground from "../../../components/Playground.astro";
+
+The [index chapter](/learn/storage/indexes/) ended with a choice. A hash map is
+fast for one exact key. A tree also gives ranges and order. The query engine
+needs both, so databases almost always pick a tree.
+
+A plain binary search tree does not work on a disk, for two reasons:
+
+- Each node holds one key, so a million keys make a tree about 20 levels tall.
+  On a disk, each level is one more read.
+- Keys that arrive in order make the tree as tall as a list. The [binary search
+  tree chapter](/learn/data-structures/bst/) shows this. A database often gets
+  its keys in order, because ids count up.
+
+A **B+tree** fixes both. Each node is one page, and a page holds many keys. A
+tree that is wide is short. And the tree grows at the top, not at the bottom, so
+every leaf is always at the same depth.
+
+## The program
+
+<Playground name="20-storage.btree" />
+
+A page here holds at most 4 keys, so that the splits show in a short trace. In
+the tree printouts, each line is one level, and each `[...]` is one page.
+
+## What just happened
+
+**The keys arrived in order, and the tree stayed short.** Twenty keys in order
+would make a binary search tree 20 levels tall. Here they made 3 levels, and all
+nine leaves are on the bottom level.
+
+**The first split happened at the fifth key.** The leaf `[1 2 3 4]` was full.
+Key 5 made it `[1 2 3 4 5]` for a moment, which is one key too many. So the
+program split it:
+
+1. The left page kept `[1 2]`.
+2. A new right page got `[3 4 5]`.
+3. The first key of the right page, 3, went up to the parent.
+
+There was no parent, so the program made a new root `[3]`. That is the only way
+that the tree gets taller. A new level always appears at the top, so every leaf
+moves down by one together.
+
+**A leaf split copies its key up. An inner split moves its key up.** In the tree
+of 20 keys, 7 is in the root and also in the leaf `[7 8]`. A leaf must keep
+every key, because the values live there. An inner page only shows the search
+which way to go. So when an inner page splits, its middle key leaves it and goes
+up.
+
+The code shows the difference. `splitLeaf` returns `r.keys[0]` and keeps it.
+`splitInner` returns `l.keys[mid]` and drops it.
+
+**A lookup read one page on each level.** `get 13` read the root, one inner page
+and one leaf: 3 reads for a tree of height 3. A key that is not there costs the
+same. The cost of a lookup is the height of the tree, and nothing else.
+
+**The range scan followed the leaf links.** Each leaf has a `next` field that
+points at the leaf to its right. The scan finds the leaf for 7 the normal way,
+in 3 reads. Then it walks right along the leaves, one read each, until it sees a
+key above 12. That is 6 reads: 2 inner pages and 4 leaves. The scan never
+returns to the upper levels.
+
+This link is the difference between a B+tree and a B-tree. A B-tree keeps values
+in its inner pages too, so it has no single row of leaves to walk.
+
+**Pages refer to pages by number.** `children` and `next` hold page numbers, not
+pointers. Page 7 is still page 7 after the program writes the tree to a file, at
+byte offset 7 × the page size. A pointer would mean nothing in the file. This
+program keeps its pages in an array, so a page number is an array index. A real
+engine keeps them in a file and reads one page at a time.
+
+**Keys in order filled each leaf only half way.** With 10,000 keys in order, the
+average leaf held 2.0 keys. With the same keys shuffled, it held 2.9. Each split
+leaves half a page behind on the left. When the keys arrive in order, no key
+ever goes into that left half again. So the in-order tree needed more leaves and
+two more levels: height 9 against height 7.
+
+Real engines treat this case separately and split unevenly when a key goes at
+the very end. SQLite, for example, has a special case for a row added at the end
+of a table.
+
+**With real pages, the height is tiny.** A 4 KiB page holds about 512 pairs of
+4-byte numbers. With full pages, a million keys fit in a tree of height 3, and a
+billion keys fit in a tree of height 4. SQLite's default page is 4 KiB, and
+PostgreSQL's is 8 KiB. The top levels are only a few pages, so they stay in
+memory. A lookup in a table of a billion rows then reads one or two pages from
+the disk.
+
+## Check yourself
+
+`insert` takes the address of its page again after the recursive call:
+`const p = &t.pages.items[page];`. Why not take it once at the top?
+
+The recursive call can split a child, and a split calls `newPage`. `newPage`
+appends to `t.pages`. When the array is full, the append can move all of the
+pages to a new, larger block of memory. A pointer taken before the call then
+points at the old block, which the allocator already freed. A write through that
+pointer changes memory that no page uses, and the parent never learns about the
+split.
+
+This is the reason to use page numbers in memory too. A page number survives a
+move of the array. A pointer does not.
+
+## If you know C
+
+In C, a page is usually a `char[4096]` buffer with a small header, and the
+program reads its fields with offsets and casts. A table of offsets grows from
+the start of the page, and the keys and values grow from the end. Each insert
+must check that the page has room, and each read must check that an offset stays
+inside the page.
+
+The array move from "Check yourself" happens in C with `realloc`. The answer in
+C is the same. Keep page numbers, and turn a number into a pointer only for as
+long as one function uses it.
+
+[Implement From
+Scratch](https://website-seven-murex-43.vercel.app/btree-store-c) builds a
+B+tree storage engine in C, with 4 KiB pages in a file and a rollback journal
+for crashes.
+
+## The end of this section
+
+These six chapters built append-only records, a lock, an index, a write-ahead
+log, a query planner and a B+tree. Every database has these parts.
+
+If you would rather use these parts than build them, the database recipes
+connect to SQLite, Redis and PostgreSQL from Zig. The ORM builds the layer above
+them.

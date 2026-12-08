@@ -166,18 +166,21 @@ export const SECTIONS: Record<string, SectionMeta> = {
     seoTitle: "Build a Database in Zig: Logs, Locks and Indexes",
     description:
       "How storage engines work: an append-only log, the lost update from two " +
-      "writers, indexes that change a scan to a lookup, and a crash-safe write-ahead log.",
+      "writers, indexes that change a scan to a lookup, a crash-safe write-ahead " +
+      "log, a query planner and a B+tree.",
     lede:
       "Every database is a file, plus rules. The rules keep the file correct " +
       "when two programs use it at the same time, and when the power fails. " +
       "These chapters build those rules from zero: append-only records, a " +
-      "lock, an index, and a log. The program writes the log before the change " +
-      "that the log describes.",
+      "lock, an index, a log and a B+tree. The program writes the log before " +
+      "the change that the log describes.",
     takeaways: [
       "An append-only file cannot delete. To remove a value, you add a record. Thus every log-structured store has tombstones.",
       "Read, modify, write is three steps. The other writer can change the data in the gap between the first step and the third step.",
       "A race can give a different answer on each run. That property makes a race expensive to find, but it does not make a race rare.",
       "An index does not make the data smaller. An index adds a second structure, and you must keep the two structures consistent.",
+
+      "A B+tree grows at the root, not at the leaves. So every leaf is at the same depth, and a lookup reads one page on each level.",
     ],
   },
   browser: {

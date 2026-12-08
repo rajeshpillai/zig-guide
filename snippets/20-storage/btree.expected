@@ -1,0 +1,21 @@
+1. insert 1 to 20, in order
+  after 5 keys:
+    [3]
+    [1 2] [3 4 5]
+  after 20 keys:
+    [7 13]
+    [3 5] [9 11] [15 17]
+    [1 2] [3 4] [5 6] [7 8] [9 10] [11 12] [13 14] [15 16] [17 18 19 20]
+2. get 13
+  value 130, 3 pages read, height 3
+  get 99: null, 3 pages read
+3. keys from 7 to 12
+  7 8 9 10 11 12 (6 pages read)
+4. 10000 keys
+  in order: all 10000 keys found: true
+  in order: height 9, 4999 leaves, 2.0 keys per leaf, a lookup reads 9 pages
+  shuffled: all 10000 keys found: true
+  shuffled: height 7, 3442 leaves, 2.9 keys per leaf, a lookup reads 7 pages
+5. full 4 KiB pages, 512 entries each
+  1000000 keys: height 3
+  1000000000 keys: height 4
