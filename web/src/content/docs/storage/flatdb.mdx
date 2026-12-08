@@ -7,20 +7,20 @@ order: 1
 
 import Playground from "../../../components/Playground.astro";
 
-The simplest database is a file that you only append to. To write a record,
-seek to the end and write. The write does not touch the data that is already on
-disk.
+The simplest database is a file that you only add to. To write a record, go to
+the end of the file and write there. The write never touches the data that is
+already on the disk.
 
-This rule seems to be a limitation, but it gives three benefits together:
+This rule looks like a limit, but it gives you three good things:
 
-- A write that crashes in the middle leaves a partial record at the end. All
-  the data before the partial record does not change.
-- Two readers can read while a writer appends, because the bytes that they
+- If a write crashes halfway, only the end of the file has a broken record.
+  All the data before it stays the same.
+- Readers can read while a writer adds records, because the bytes that they
   read never change.
-- The full history stays in the file. Thus the file can answer the question
-  "what did this look like on Tuesday".
+- The full history stays in the file. So the file can answer "what did this
+  look like on Tuesday?"
 
-The rule also causes two problems, and each log-structured store must solve
+The rule also brings two problems. Every store that works this way must solve
 them. This chapter is about those two problems.
 
 ## The program
@@ -30,76 +30,73 @@ them. This chapter is about those two problems.
 ## What the program did
 
 **The program wrote `alice` two times, and the read gives the second value.**
-No code updated the first record. The reader scans forward and keeps the last
-record for each key. Thus "update" means "append a newer record".
+No code changed the first record. The reader goes through the file from the
+start and keeps the last record for each key. So "update" means "add a newer
+record".
 
-The old
-value is still in the file. The old value can be a useful audit log. It can
-also be a leak, if the old value was a secret.
+The old value is still in the file. That can be useful, as a record of what
+changed. It can also be a leak, if the old value was a secret.
 
-**The program deleted `bob` with a new record.** The store never modifies the
-file, thus it also cannot remove data. The store must write a removal as a new
-record. That record is a **tombstone**, and all log-structured databases have
-tombstones: LSM trees, Kafka topics, Git. For the same reason, a delete in such
-a store makes the file larger.
+**The program deleted `bob` with a new record.** The store never changes the
+file, so it also cannot remove anything from it. It must write a delete as a
+new record. That record is a **tombstone**.
 
-**The value for `carol` contained a `|` and a newline, and the value stayed
-correct.** The separator causes this problem. If `|` is the field separator, a
-value that contains `|` becomes two fields. A value that contains a newline
-becomes two records. Neither case gives an error. Both cases give incorrect data
-on read, and the data looks correct.
+Every store of this kind has tombstones: LSM trees, Kafka topics and Git. So
+in such a store, a delete makes the file bigger.
 
-The escape scheme has three rules. The design of the scheme had to be complete
-before the program wrote the first record. If you change the scheme later, all
-the files that exist are in the old format. For this reason, real formats use one of
-two methods:
+**The value for `carol` held a `|` and a newline, and the value stayed
+correct.** The separator is the danger here. If `|` separates the fields, a
+value with a `|` in it becomes two fields. A value with a newline becomes two
+records. Neither case gives an error. Both cases give wrong data on read, and
+the wrong data looks correct.
 
-- Escape the data. CSV does this, and doubles the quotes.
-- Put a length prefix on the data. Write the byte count, then the bytes, and
-  never scan for a delimiter.
+The program escapes these characters with three rules. The rules had to be
+final before the program wrote its first record. If you change them later,
+every file that already exists is in the old format. So real formats use one
+of two methods:
 
-[Binary protocols](/learn/networking/binary-protocols/) use length prefixes.
-Length prefixes are the better answer when a human does not read the file.
+- Escape the data. CSV does this: it doubles each quote.
+- Put the length first. Write the number of bytes, then the bytes, and never
+  look for a separator.
 
-**A read of one key read the full file.** Each lookup is a full scan. With
-five records, the scan costs almost nothing. With five million records, the
-scan is the full cost of the system. The solution is an index, two chapters
-after this one.
+[Binary protocols](/learn/networking/binary-protocols/) put the length first.
+That is the better choice when no person reads the file.
+
+**To read one key, the program read the whole file.** Each lookup reads every
+record. With five records, this costs almost nothing. With five million
+records, it is the whole cost of the system. The fix is an index, two chapters
+from here.
 
 ## Check yourself
 
-The store keeps the *last* record for a key. What must change, so that the
-store can answer "what was the value for alice before she became an architect"?
+The store keeps the *last* record for a key. What must change so that the store
+can answer "what was the value for alice before the change to architect?"
 
-The answer: almost nothing. The information is already in the file, and the
-reader discards it. To return a history, collect the matches and do not write
-over one variable. Because the store keeps the history, append-only stores are
-a good fit for these uses:
+Almost nothing. The answer is already in the file, and the reader throws it
+away. To return the history, collect every match. Do not keep only the last one.
+Because the file keeps the history, stores of this kind fit these uses well:
 
 - Audit trails.
 - Event sourcing.
-- All uses where you must answer "how did the data get to this state".
+- Any use where you must answer "how did the data get to this state?"
 
-A store that updates data in place loses this history.
+A store that changes data in place loses this history.
 
 ## If you know C
 
-The append is `open(path, O_WRONLY | O_APPEND)` and a `write`. `O_APPEND` does
-more work than it seems to do. It makes the seek to the end and the write into
-one atomic operation. Thus two processes that append to the same file cannot
-interleave a record. Without `O_APPEND`, you seek, then you write, and the
-problem of the next chapter occurs immediately.
+To add to the file, call `open(path, O_WRONLY | O_APPEND)` and then `write`.
+`O_APPEND` does more than it seems to. It makes "go to the end" and "write" one
+step that nothing can split. So two processes that add to the same file cannot
+mix their records. Without `O_APPEND`, you move to the end, then you write. The
+problem of the next chapter then happens at once.
 
-That atomic operation has two limits:
+That one step has two limits:
 
 - A `write` can return after it wrote fewer bytes than you asked for. The rest
-  of the bytes need a second call, and a different writer can write before that
-  call.
-- On NFS, the guarantee does not apply. The protocol has no append, thus the
-  client simulates the append, and the race occurs again.
+  of the bytes need a second call, and another writer can write first.
+- On NFS, the promise does not hold. The protocol has no "append", so the client imitates it, and the race returns.
 
-For this reason, the program builds each record in memory and writes it one
-time.
+So the program builds each record in memory and writes it in one call.
 
-Next: [what occurs when two writers meet](/learn/storage/filelock/). `O_APPEND`
-solved that problem here, but the program did not ask it to.
+Next: [what happens when two writers meet](/learn/storage/filelock/).
+`O_APPEND` solved that problem here, although the program did not ask it to.

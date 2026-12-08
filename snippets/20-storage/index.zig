@@ -5,7 +5,7 @@ const std = @import("std");
 const store = @import("flatdb.zig");
 
 /// Maps a key to the byte offset of the newest record for that key. An index
-/// does not copy the data. It maps each key to the location of the data.
+/// does not copy the data. It only says where the data is.
 pub const Index = struct {
     keys: [64][]const u8 = undefined,
     offsets: [64]usize = undefined,
@@ -32,9 +32,9 @@ pub const Index = struct {
     }
 };
 
-/// Build the index again from the log. The index is *derived*: the log holds
-/// the true data, and you can always build the index again from the log. Thus
-/// you can delete an index to save space, and a corrupt index loses no data.
+/// Build the index again from the log. The log holds the real data, and the
+/// program can always make the index again from it. So you can delete an
+/// index to save space, and a broken index loses no data.
 pub fn build(log: []const u8) !Index {
     var ix: Index = .{};
     var offset: usize = 0;
@@ -48,8 +48,8 @@ pub fn build(log: []const u8) !Index {
         const key = fields.next() orelse break;
 
         // The index contains tombstones, the same as other records. If the
-        // index ignored them, it would point to an older live record. Then a
-        // deleted key would seem to be present on read.
+        // index skipped them, it would point to an older, live record. A read
+        // would then still find a deleted key.
         _ = op;
         try ix.put(key, offset);
         offset = end + 1;
@@ -78,14 +78,14 @@ pub fn main(init: std.process.Init) !void {
     var file: [4096]u8 = undefined;
     var log: std.Io.Writer = .fixed(&file);
 
-    // Sufficient records to show the difference in the output.
+    // Enough records to show the difference in the output.
     var name_buf: [16][8]u8 = undefined;
     var names: [16][]const u8 = undefined;
     for (0..16) |i| {
         names[i] = try std.mem.print(&name_buf[i], "key{d:0>2}", .{i});
         try store.append(&log, .{ .op = .put, .key = names[i], .value = "first" });
     }
-    // Write each key again. Thus the newest record for each key is in the
+    // Write each key again. So the newest record for each key is in the
     // second half of the file. A scan must get to the end to know that it has
     // the newest record.
     for (0..16) |i| {
@@ -101,8 +101,8 @@ pub fn main(init: std.process.Init) !void {
     });
 
     // Two buffers, not one. Both lookups return slices into the buffer that
-    // they get. If the lookups use the same buffer, the second call silently
-    // writes over the first answer. Then the comparison below compares a
+    // they get. If the lookups shared one buffer, the second call would write
+    // over the first answer without a word. Then the comparison below compares a
     // value with itself.
     var scan_buf: [64]u8 = undefined;
     var seek_buf: [64]u8 = undefined;

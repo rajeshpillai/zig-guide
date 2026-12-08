@@ -77,8 +77,8 @@ pub fn main(init: std.process.Init) !void {
     const out = &stdout_writer.interface;
 
     // The files are in the working directory, with names that no other code
-    // uses. The program removes them at the end. A new directory is one more
-    // thing to remove on each exit path, and this demo does not need one.
+    // uses. The program deletes them at the end. A new directory would be one
+    // more thing to delete on each exit path, and this demo does not need one.
     var dir = std.Io.Dir.cwd();
     defer dir.deleteFile(io, "storage-unlocked.tmp") catch {};
     defer dir.deleteFile(io, "storage-locked.tmp") catch {};

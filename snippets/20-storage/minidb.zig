@@ -16,9 +16,9 @@ const people = [_]Row{
     .{ .id = "8", .name = "heidi", .role = "designer" },
 };
 
-/// `SELECT <column> FROM <table> WHERE <column> = <value>`. The shape is fixed.
-/// Thus the parser checks for each expected token in order. A full expression
-/// grammar needs precedence climbing.
+/// `SELECT <column> FROM <table> WHERE <column> = <value>`. The shape never
+/// changes, so the parser checks for each expected token in order. A full
+/// expression grammar needs precedence climbing.
 const Query = struct {
     select: []const u8,
     table: []const u8,
@@ -62,7 +62,7 @@ fn columnOf(row: Row, name: []const u8) ?[]const u8 {
 const Plan = enum { index_lookup, table_scan };
 
 /// Query planning in a small form. Does a structure already know the answer
-/// to the filter, or must the engine examine each row? A real planner asks the
+/// to the filter, or must the engine look at every row? A real planner asks the
 /// same question with statistics. An index that matches most rows is slower
 /// than the scan that it replaces.
 fn plan(query: Query, indexed_column: ?[]const u8) Plan {
@@ -85,8 +85,8 @@ fn execute(query: Query, indexed_column: ?[]const u8, out: *std.Io.Writer) !Resu
     try out.writeAll("  rows: ");
 
     switch (chosen) {
-        // `id` is the row number, thus it is the index here. The lookup
-        // touches only one row. The method of the lookup does not change that.
+        // `id` is the row number, so it is the index here. The lookup touches
+        // only one row, however it finds that row.
         .index_lookup => {
             const n = std.fmt.parseInt(usize, query.where_value, 10) catch 0;
             if (n >= 1 and n <= people.len) {
@@ -135,7 +135,7 @@ pub fn main(init: std.process.Init) !void {
     }
 
     // The same first query with no index. The answer is the same, and the
-    // work is eight times more.
+    // program does eight times the work.
     try out.writeAll("with no index at all\n\n");
     try out.print("{s}\n", .{queries[0]});
     _ = try execute(try parse(queries[0]), null, out);

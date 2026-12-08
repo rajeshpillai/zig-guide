@@ -4,8 +4,8 @@
 const std = @import("std");
 
 /// One record on each line, with `|` between the fields. The separator is
-/// the main design decision. It makes a second decision necessary: what
-/// occurs when a value contains `|`.
+/// the main design decision. It forces a second decision: what happens when
+/// a value contains `|`.
 pub const Record = struct {
     op: enum { put, delete },
     key: []const u8,
@@ -14,7 +14,7 @@ pub const Record = struct {
 
 /// Escape the separator and the newline, so that a record can hold them.
 /// Without this function, a value that contains `|` silently becomes two
-/// fields. You cannot see the corruption until some code reads the value.
+/// fields. You cannot see the damage until some code reads the value.
 fn writeEscaped(out: *std.Io.Writer, text: []const u8) !void {
     for (text) |c| switch (c) {
         '|' => try out.writeAll("\\p"),
@@ -87,8 +87,8 @@ pub fn main(init: std.process.Init) !void {
     var stdout_writer = std.Io.File.stdout().writerStreaming(init.io, &buf);
     const out = &stdout_writer.interface;
 
-    // A buffer in place of the file. Each write is an append. No code here
-    // can seek backwards, and this demo stays within that limit.
+    // A buffer stands in for the file. Each write adds to the end. No code
+    // here can move backwards, and this demo keeps to that rule.
     var file: [1024]u8 = undefined;
     var log: std.Io.Writer = .fixed(&file);
 
