@@ -7,9 +7,9 @@ order: 1
 
 import Playground from "../../../components/Playground.astro";
 
-The other chapters in this track need four operations on text: measure, compare,
-copy and trim. Write these four functions one time. You learn more from that
-than from a description, because three of the four functions have a well-known
+The other chapters in this track need four things done to text: measure,
+compare, copy and trim. Write these four functions once yourself. You learn more
+that way than from a description, because three of the four have a well-known
 mistake.
 
 ## The program
@@ -19,62 +19,60 @@ mistake.
 ## What just happened
 
 **`strLen` walks the string, and `.len` does not.** Both printed 5. `strLen`
-counted bytes until it found a zero. `.len` read a number that the slice
-already holds.
+counted bytes until it found a zero. `.len` read a number that the slice already
+holds.
 
-For a five-byte greeting, the difference is almost zero. In a loop, the
-difference can be large:
+For a five-byte greeting, the difference is almost zero. In a loop, it can be
+large:
 
 ```c
 for (int i = 0; i < strlen(s); i++)   /* walks the string on every iteration */
 ```
 
 The loop does an O(n) job with O(n²) work. This is a common performance bug in
-C. You cannot write this bug with a slice, because no call exists that you can
+C. You cannot write it with a slice, because there is no call that you can
 repeat by accident.
 
-**`strEq` compares the lengths first.** When the lengths are different, a
-comparison of the contents is unnecessary work. More important, a loop without
-the length check reads past the end of the shorter string. `"cat"` against
-`"cats"` is false after one comparison.
+**`strEq` compares the lengths first.** When the lengths differ, there is no
+need to compare the contents. More important, a loop without the length check
+reads past the end of the shorter string. `"cat"` against `"cats"` is false
+after one comparison.
 
-**The copy refused the text and did not truncate it.** A buffer of six bytes
+**The copy refused the text. It did not cut it short.** A buffer of six bytes
 accepted `"hello"`, and a buffer of five bytes did not. The check is
-`src.len + 1 > dest.len`. The `+ 1` is necessary because a 5-byte string needs
-6 bytes: the terminator is also a byte.
+`src.len + 1 > dest.len`. The `+ 1` is there because a 5-byte string needs 6
+bytes: the terminator is a byte too.
 
-Another version of the check is `src.len > dest.len`. That version looks
-correct and compiles. It also passes a test with short strings. But it writes
-exactly one byte past the end of the buffer.
+Another version of the check is `src.len > dest.len`. It looks correct and it
+compiles. It also passes a test with short strings. But it writes exactly one
+byte past the end of the buffer.
 
-That one byte is the classic C buffer overflow. It does not need a bad pointer
-or malicious input. It needs only an off-by-one error in a bounds check, after
-a reviewer read the check two times and approved it.
+That one byte is the typical C buffer overflow. It needs no bad pointer and no
+hostile input. It needs only an off-by-one error in a bounds check, after a
+reviewer read the check twice and approved it.
 
-**The trim returned a view.** `"  padded  "` became `"padded"`, and the
-function copied nothing and allocated nothing. The obvious implementation moves
-the bytes to the front, and that work is unnecessary. The trimmed text is
-already in the input. The function only returns a slice that covers a smaller
-part of the input.
+**The trim returned a view.** `"  padded  "` became `"padded"`, and the function
+copied nothing and allocated nothing. The obvious version moves the bytes to the
+front, and that work is not needed. The trimmed text is already in the input.
+The function only returns a slice over a smaller part of it.
 
 ## Check yourself
 
 `strTrim` takes `[]const u8` and returns `[]const u8`. Can it take a
 null-terminated C string and return a null-terminated C string?
 
-Not without a copy of the string or a write to the string. To trim the front is
-easy, because the function can point further into the string. To trim the back,
-the string must end earlier, and a C string ends at its zero byte.
+Not without a copy of the string or a write to it. The front is easy: the
+function can point further into the string. To trim the back, the string must
+end earlier, and a C string ends at its zero byte.
 
-Thus the function must write a zero over the first trailing space, and that
-write changes the data of the caller. `strtok` does exactly this, and this
-behavior makes `strtok` difficult to use. A slice can describe a shorter part
-of the same bytes and not change them. For this reason, a slice does not need
-a terminator.
+So the function must write a zero over the first trailing space, and that write
+changes the caller's data. `strtok` does exactly this, and that is why `strtok`
+is hard to use. A slice can describe a shorter part of the same bytes without a
+change to them. That is why a slice needs no terminator.
 
 ## If you know C
 
-You wrote these four functions before, possibly more than one time:
+You probably wrote these functions before, maybe more than once:
 
 ```c
 size_t str_len(const char *s) { size_t i = 0; while (s[i]) i++; return i; }
@@ -83,17 +81,16 @@ void   str_copy(char *d, const char *s) { while ((*d++ = *s++)); }   /* no bound
 ```
 
 The third function is `strcpy`, and it does not know the size of the
-destination. The problem is in the signature, not in the implementation. The
-caller never gives the size to the function, so the function cannot check the
-size.
+destination. The problem is in the signature, not in the body. The caller never
+passes the size, so the function cannot check it.
 
-`strncpy` was the fix, and it added a new problem. It does not terminate the
-result when the source is too long. Thus the safer replacement for `strncpy` is
-`strlcpy`, and `strlcpy` is not in the C standard.
+`strncpy` was the fix, and it added a new problem: it does not terminate the
+result when the source is too long. So the safer replacement is `strlcpy`, and
+`strlcpy` is not in the C standard.
 
-That is three attempts at one function. All three are difficult to use because
-a `char *` is a pointer with no length. Each function above takes a slice. Thus
-the length is not a separate argument that a caller can give incorrectly.
+That is three tries at one function. All three are hard to use because a
+`char *` is a pointer with no length. Each function above takes a slice. So the
+length is not a separate argument that a caller can get wrong.
 
 Next: [tokenize a command line](/learn/terminal/tokenize/). A shell does this
 step first.

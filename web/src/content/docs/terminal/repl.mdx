@@ -8,20 +8,20 @@ order: 3
 import Playground from "../../../components/Playground.astro";
 
 Read a line. Find what the line means. Print the result. Return to the start.
-Each shell, each database prompt and each language REPL runs this loop, and
+Every shell, every database prompt and every language REPL runs this loop, and
 the loop is four lines of code.
 
-The end of the loop is less obvious. The loop can end in **two** ways, and the
-two ways are completely different. A loop that handles only one of them has a
-bug, and you can easily miss that bug before a release. The two ways are:
+The end of the loop is harder. The loop can end in **two** ways, and the two are
+completely different. A loop that handles only one of them has a bug, and that
+bug is easy to miss before a release. The two ways are:
 
 - The user asks the loop to stop: the user types `quit`.
 - The input stops. On a terminal, the user presses Ctrl-D. In a pipeline, the
-  input reaches the end of the file. This occurs each time a person writes
+  input reaches the end of the file. This happens each time a person writes
   `echo "help" | yourshell`.
 
-A loop that looks only for `quit` runs forever at the first end of input. The
-read continues to return an empty result, and an empty result is not `quit`.
+A loop that looks only for `quit` runs forever at the first end of input. Each
+read returns an empty result, and an empty result is not `quit`.
 
 ## The program
 
@@ -31,39 +31,37 @@ read continues to return an empty result, and an empty result is not `quit`.
 
 **Two sessions, two exits.** The first session ended on `quit` and printed
 `(bye)`. The second session came to the end of its input and printed
-`(end of input)`. Both are normal ends, and neither is an error. The code paths
-are different.
+`(end of input)`. Both are normal ends, and neither is an error. They take
+different paths through the code.
 
 **The empty line did nothing and did not stop the loop.** When a user presses
 Enter at a blank prompt, that is not a command and not an error. A REPL that
-uses either of these two meanings annoys the user quickly.
+treats it as either one annoys the user quickly.
 
-**An unknown command printed a message, and the loop continued.** This is the
-difference between a REPL and a batch program. A batch program usually stops
-when it gets bad input. A REPL that exits on a typo is not usable. The input is
-the same in both cases. The correct behavior depends on one question: does a
-person wait at the prompt?
+**An unknown command printed a message, and the loop went on.** This is the
+difference between a REPL and a batch program. A batch program usually stops on
+bad input. A REPL that exits on a typo is useless. The input is the same in both
+cases. The right behavior depends on one question: does a person wait at the
+prompt?
 
-This page can run the loop because of the way the loop reads input. The loop
-reads through a `std.Io.Reader`, and here the reader gets its bytes from a
-string, not from a terminal. If you change the source of the bytes, the rest
-of the loop stays the same. You test a REPL in the same way. Without this
-method, a REPL is difficult to test.
+This page can run the loop because of how the loop reads input. It reads through
+a `std.Io.Reader`, and here the reader gets its bytes from a string, not a
+terminal. Change where the bytes come from, and the rest of the loop stays the
+same. That is also how you test a REPL. Without it, a REPL is hard to test.
 
 ## Check yourself
 
-The demo prints `> ` and then echoes the line that it read. A real terminal
-does not do that. Why not, and why must this demo do it?
+The demo prints `> ` and then echoes the line that it read. A real terminal does
+not do that. Why not, and why must this demo do it?
 
-A terminal echoes the characters while you type them. The characters appear
-because the terminal driver shows them, not because the program printed them.
-This page has no keyboard. The input is a string, and nothing shows that
-string. When the demo echoes the line, the transcript is easy to read.
+A terminal echoes the characters as you type. They appear because the terminal
+driver shows them, not because the program printed them. This page has no
+keyboard. The input is a string, and nothing shows that string. The demo echoes
+the line so that the transcript is easy to read.
 
-That difference is also important in real programs. A password prompt must
-turn *off* the echo of the terminal before the read. That is a call to the
-terminal driver, separate from the read. Thus a password read needs more than
-a line read.
+That difference matters in real programs too. A password prompt must turn *off*
+the terminal's echo before the read. That is a call to the terminal driver,
+separate from the read. So a password read needs more than a line read.
 
 ## If you know C
 
@@ -80,25 +78,25 @@ while (1) {
 ```
 
 When `read` returns 0, the input is at its end, and that is not an error. A
-check for only `n < 0` does not see the end, and the loop runs forever on an
-empty read. Almost each programmer who writes a shell makes this mistake at
-least one time.
+check for only `n < 0` misses the end, and the loop runs forever on an empty
+read. Almost every programmer who writes a shell makes this mistake at least
+once.
 
 The `sizeof buf - 1` is the same off-by-one as in the [strings
-chapter](/learn/terminal/strings/). It keeps space for the terminator, because
-`read` does not write the terminator.
+chapter](/learn/terminal/strings/). It keeps room for the terminator, because
+`read` does not write one.
 
 ## Where this section ends
 
-This section has three primitives:
+This section has three building blocks:
 
 - Measure and copy text.
 - Split a line into arguments.
 - Loop until something stops the loop.
 
-A shell needs these three primitives *before* it can run a program.
+A shell needs all three *before* it can run a program.
 
-The next steps need a real kernel. Thus they are in the operating system
-section, not here. One chapter starts a process. The chapter after it is about
-pipes, where the output of one program becomes the input of another program.
-Neither chapter can run on this page, and both chapters tell you this.
+The next steps need a real kernel, so they are in the operating system section,
+not here. One chapter starts a process. The chapter after it is about pipes,
+where the output of one program becomes the input of another. Neither chapter
+can run on this page, and both say so.

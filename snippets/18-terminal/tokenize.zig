@@ -3,13 +3,13 @@
 
 const std = @import("std");
 
-/// Split on runs of whitespace. The function returns slices of `line`. Thus
+/// Split on runs of whitespace. The function returns slices of `line`. So
 /// it copies nothing and allocates nothing. The result is valid only while
 /// `line` is valid.
 ///
 /// A run of spaces makes no empty argument. `cut` needs the opposite rule.
 /// A command line is not a delimited record. The spaces only separate the
-/// arguments. Thus `ls   -la` is two arguments.
+/// arguments. So `ls   -la` is two arguments.
 fn tokenize(line: []const u8, out: [][]const u8) ![][]const u8 {
     var n: usize = 0;
     var i: usize = 0;

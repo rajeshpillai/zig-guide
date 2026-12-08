@@ -72,7 +72,7 @@ pub fn main(init: std.process.Init) !void {
 
     // This buffer is separate from `buf`. An earlier version gave `buf` here.
     // Then `buf` held the data of the writer and the data of `escape`, and
-    // this garbled the first line of output. Both slices hold a length. Thus the
+    // this garbled the first line of output. Both slices hold a length. So the
     // mistake garbled the output, and did not write past the end of a buffer.
     var scratch: [64]u8 = undefined;
     for ([_][]const u8{ "  padded  ", "\tboth\n", "none", "   ", "" }) |sample| {
