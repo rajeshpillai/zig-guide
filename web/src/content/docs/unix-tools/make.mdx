@@ -77,18 +77,5 @@ that does not exist has no mtime. That target must count as "older than
 everything", so that `make` builds it. The C version uses 0 for this case, and
 that shortcut is correct.
 
-## Where to go next
-
-This is the last of the seven programs. Together, the programs use these ideas:
-
-- A fixed buffer with a streaming loop.
-- A state machine.
-- A search.
-- An ownership decision.
-- A delimiter.
-- A conversion.
-- A graph.
-
-[Groundwork](/learn/systems-from-scratch/) does the same for the language
-itself, and it starts from what a byte is. For a larger project, see the
-[ORM](/learn/orm/): one library, designed in the open, one decision per chapter.
+Next: [ls](/learn/unix-tools/ls/), the last tool. It reads a directory, not a
+file.

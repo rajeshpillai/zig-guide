@@ -1,0 +1,149 @@
+---
+title: ls
+description: A directory is a list of names. ls sorts the names, puts them in columns, and asks stat for the rest.
+section: Unix Tools
+order: 8
+---
+
+import Playground from "../../../components/Playground.astro";
+
+A directory is a file that holds a list of names. Next to each name, it keeps
+two more things: the kind of entry, and an inode number. That is all. The size
+of a file, its permissions and its times are not in the directory. They are in
+the inode, and a program must ask for them with `stat`.
+
+So `ls` does three jobs:
+
+1. Read the names from the directory.
+2. Ask `stat` for anything that the names do not say.
+3. Put the result on the screen in a useful shape.
+
+The first job is short. Most of the code is in the third job.
+
+## The program
+
+<Playground name="16-unix-tools.ls" />
+
+## What just happened
+
+**The names came out in byte order, and `README.md` came first.** The
+directory does not keep its names in order. Each filesystem picks its own
+order, and two filesystems give two different orders for the same files. So
+`ls` reads every name and sorts the names before it prints one.
+
+This program sorts by byte, as in the [sort](/learn/unix-tools/sort/) chapter.
+`R` is 82 and `b` is 98, so `README.md` comes before `build.zig`. `LC_ALL=C ls`
+gives the same order. Plain `ls` uses the locale, and in an English locale it puts `build.zig`
+first.
+
+**The same six names took two shapes.** At 50 columns, they fit in three
+columns of two rows. At 24 columns, only one name fits on a line. The program
+fills the columns **down first**, then across. That is why `build.zig` is
+under `README.md`, and not next to it.
+
+The layout is arithmetic:
+
+1. Find the longest name, and add 2 for the gap. That is the column width.
+2. Divide the terminal width by the column width. That is the number of
+   columns.
+3. Divide the number of names by the number of columns, and round up. That is
+   the number of rows.
+
+The name in row `r` and column `c` is name number `c × rows + r`. Real `ls`
+does one thing more: it makes each column only as wide as its own longest
+name, so more columns fit.
+
+**`.gitignore` showed only with `-a`.** The directory has no "hidden" flag.
+A name that starts with a dot disappears only because `ls` skips it. The skip
+is one line in `readEntries`. Every program that shows hidden files the same
+way copies that rule.
+
+The iterator in Zig never returns `.` and `..`. Real `ls -a` prints them,
+because the C call that reads a directory returns them.
+
+**The long form needed one more call for each file.** The sizes come from
+`statFile`, not from the directory. For six files, that is six more requests
+to the kernel. For a directory of 100,000 files, `ls -l` is much slower than
+`ls`, and this is the reason.
+
+**The two directories show `-` for their size.** A directory has a size, but
+the filesystem decides it. On ext4 it is 4096 bytes. In the memory of this
+page it is 0. The number says nothing about the files inside. Real `ls -l`
+prints it anyway.
+
+**Ten characters hold the type and nine permission bits.** The first
+character is the type: `d` for a directory, `l` for a link, `-` for a file.
+Then come three groups of `rwx`: the owner, the group, and everyone else. A
+letter means that the bit is on. A `-` means that it is off.
+
+The mode is one number, and each bit maps to one place. Bit 8 is the owner's
+`r`, and bit 0 is the last `x`. `modeString` walks the nine bits in order and
+writes a letter for each bit that is on.
+
+**`s`, `t` and `S` share a place with `x`.** Three special bits have no place
+of their own, so `ls` shows them where an `x` would be:
+
+- Set-user-ID puts an `s` in the owner's `x`. `/usr/bin/passwd` has it. The
+  program runs as its owner, root, so that it can change the password file.
+- Sticky puts a `t` in the last `x`. `/tmp` has it. In that directory, you can
+  delete only your own files.
+- A capital letter means that the special bit is on but the `x` under it is
+  off. `-rwSr--r--` is almost always a mistake, because set-user-ID does
+  nothing on a file that nobody can run.
+
+This page has no permission bits, so the program types in the numbers. On
+Linux, `stat` gives them, and Zig puts them in `Stat.permissions`.
+
+## Check yourself
+
+The program copies each name with `arena.dupe` before it keeps it. What goes
+wrong without the copy?
+
+`e.name` points into a buffer that belongs to the iterator. The next call to
+`next` reads more names into the same buffer. Without the copy, each name in
+the list points at bytes that change. After the loop, the names show whatever
+the last read left there. That can be the right length and the wrong text.
+
+This is the [sort](/learn/unix-tools/sort/) problem again. The program keeps
+the names after the buffer that held them moves on, so it must own them.
+
+## If you know C
+
+In C, the loop is `opendir`, `readdir` until it returns `NULL`, and then
+`closedir`. Each `struct dirent` has `d_name`, `d_ino` and `d_type`. Those are
+the three fields of `Entry` in Zig: `name`, `inode` and `kind`.
+
+C has the same trap as the question above. `d_name` is in memory that the next
+`readdir` can write over. A program that keeps the pointer and not a copy
+works on a small directory and fails on a large one.
+
+`d_type` has a trap of its own. Some filesystems do not fill it in, and set it
+to `DT_UNKNOWN`. A C program that trusts `d_type` then treats every entry as an
+unknown kind. The fix is a `stat` call when the type is unknown.
+
+The permission string is a table lookup in most C versions. `S_ISDIR(mode)`
+tests the type, and `mode & S_IRUSR` tests one bit. The code in this chapter
+does the same, with the octal numbers written out.
+
+[Implement From Scratch](https://website-seven-murex-43.vercel.app/ls-c)
+builds `ls` in C, in seven chapters, from how a filesystem stores names to the
+permission string.
+
+## Where to go next
+
+This is the last of the eight programs. Together, the programs use these
+ideas:
+
+- A fixed buffer with a streaming loop.
+- A state machine.
+- A search.
+- An ownership decision.
+- A delimiter.
+- A conversion.
+- A graph.
+- A directory and its metadata.
+
+[Groundwork](/learn/systems-from-scratch/) does the same for the language
+itself, and it starts from what a byte is. For a larger project, see the
+[ORM](/learn/orm/): one library, designed in the open, one decision per
+chapter.

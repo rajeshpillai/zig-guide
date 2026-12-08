@@ -122,17 +122,17 @@ export const SECTIONS: Record<string, SectionMeta> = {
     ],
   },
   "unix-tools": {
-    seoTitle: "Build the Unix Tools in Zig: cat, wc, grep, sort, cut, printf, make",
+    seoTitle: "Build the Unix Tools in Zig: cat, wc, grep, sort, cut, printf, make, ls",
     description:
-      "Rebuild the standard Unix tools in Zig: cat, wc, grep, sort, cut, printf " +
-      "and make. Each chapter is one complete program that runs in the page.",
+      "Rebuild the standard Unix tools in Zig: cat, wc, grep, sort, cut, printf, " +
+      "make and ls. Each chapter is one complete program that runs in the page.",
     lede:
-      "This section rebuilds seven tools that you use every day, from zero. " +
+      "This section rebuilds eight tools that you use every day, from zero. " +
       "Each chapter is one complete program and teaches one technique. The " +
       "first four techniques are streaming reads, a state machine, search, and " +
-      "ownership of the lines that you sort. The other three are a split on a " +
-      "delimiter, the conversion of a number to text, and the decision about " +
-      "what to rebuild. The tools are small enough that you can understand them " +
+      "ownership of the lines that you sort. The other four are a split on a " +
+      "delimiter, the conversion of a number to text, the decision about " +
+      "what to rebuild, and a directory read with its metadata. The tools are small enough that you can understand them " +
       "completely. They are also old enough that their design is the lesson.",
     takeaways: [
       "`cat` is a loop around a fixed buffer. The buffer size is a decision about memory, not about correctness. Thus `cat` can copy a file that is larger than memory.",
@@ -140,6 +140,7 @@ export const SECTIONS: Record<string, SectionMeta> = {
       "To sort lines, you must own the lines. When the sorted output must live longer than the read buffer, you must decide who allocates.",
       "`printf` builds its digits backwards. Division is the only way to get the last digit of a number, and division gives the digits in reverse order.",
       "`make` is a topological sort over a graph of file timestamps. All the other parts of `make` are syntax.",
+      "A directory holds only names, kinds and inode numbers. `ls -l` must call `stat` once for each file to get the size and the permissions.",
     ],
   },
   "web-server": {

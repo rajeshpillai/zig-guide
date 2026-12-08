@@ -1,0 +1,35 @@
+$ ls demo            (terminal 50 wide)
+README.md      build.zig.zon  src
+build.zig      notes.txt      zig-out
+
+$ ls demo            (terminal 24 wide)
+README.md
+build.zig
+build.zig.zon
+notes.txt
+src
+zig-out
+
+$ ls -a demo
+.gitignore     notes.txt
+README.md      src
+build.zig      zig-out
+build.zig.zon
+
+$ ls -l demo         (type, size, name)
+-     7 README.md
+-    28 build.zig
+-    19 build.zig.zon
+-     0 notes.txt
+d     - src
+d     - zig-out
+
+mode bits -> ls -l
+  0o100644  -rw-r--r--  a text file
+  0o100755  -rwxr-xr-x  a program
+  0o100600  -rw-------  a private key
+  0o040755  drwxr-xr-x  a directory
+  0o120777  lrwxrwxrwx  a symbolic link
+  0o104755  -rwsr-xr-x  /usr/bin/passwd
+  0o041777  drwxrwxrwt  /tmp
+  0o104644  -rwSr--r--  set-user-ID with no x
