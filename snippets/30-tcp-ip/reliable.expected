@@ -1,0 +1,73 @@
+1. a small buffer, and a slow reader
+120 bytes, at most 16 in a segment. B has a buffer of 48 bytes, and reads 8 bytes every 4 ticks
+  t=  0  A > B  0-15
+  t=  0  A > B  16-31
+  t=  0  A > B  32-47
+  t=  1  B: 32-47 out of order, kept
+  t=  1  B > A  ack 0  window 48
+  t=  2  B > A  ack 16  window 32
+  t=  4  B > A  ack 48  window 0
+  t= 13  A: the window is 0, probe with one byte
+  t= 13  A > B  probe 48-48
+  t= 16  B > A  ack 49  window 23
+  t= 17  A > B  49-64
+  t= 17  A > B  65-71
+  t= 20  B: 65-71 out of order, kept
+  t= 20  B > A  ack 49  window 31
+  t= 21  B > A  ack 72  window 16
+  t= 23  A > B  72-79
+  t= 24  B > A  ack 80  window 8
+  t= 24  A > B  80-87
+  t= 27  B > A  ack 88  window 8
+  t= 29  A > B  88-95
+  t= 32  B > A  ack 96  window 8  (lost)
+  t= 37  A: no ack for 88, timeout now 16
+  t= 37  A > B  again 88-95
+  t= 39  B: 88-95 again, already here
+  t= 39  B > A  ack 96  window 24
+  t= 40  A > B  96-111  (lost)
+  t= 40  A > B  112-119
+  t= 43  B: 112-119 out of order, kept
+  t= 43  B > A  ack 96  window 32
+  t= 48  A: no ack for 96, timeout now 16
+  t= 48  A > B  again 96-111
+  t= 50  B > A  ack 120  window 24
+  t= 51  A > B  fin 120
+  t= 52  B > A  ack 121  window 24
+A sent 13 data segments, 2 of them again. The link lost 2 segments
+B has 120 bytes, the same as the sent bytes: true
+2. a buffer for 6 segments, and a faster reader
+120 bytes, at most 16 in a segment. B has a buffer of 96 bytes, and reads 8 bytes every 2 ticks
+  t=  0  A > B  0-15  (lost)
+  t=  0  A > B  16-31
+  t=  0  A > B  32-47
+  t=  0  A > B  48-63
+  t=  0  A > B  64-79
+  t=  0  A > B  80-95
+  t=  1  B: 64-79 out of order, kept
+  t=  1  B > A  ack 0  window 96
+  t=  2  B: 32-47 out of order, kept
+  t=  2  B > A  ack 0  window 96
+  t=  3  B: 16-31 out of order, kept
+  t=  3  B > A  ack 0  window 96
+  t=  4  B: 48-63 out of order, kept
+  t=  4  B > A  ack 0  window 96
+  t=  4  B: 80-95 out of order, kept
+  t=  4  B > A  ack 0  window 96
+  t=  5  A: 3 duplicate acks for 0
+  t=  5  A > B  again 0-15
+  t=  7  B > A  ack 96  window 0
+  t= 16  A: the window is 0, probe with one byte
+  t= 16  A > B  probe 96-96
+  t= 17  B > A  ack 97  window 39
+  t= 20  A > B  97-112  (lost)
+  t= 20  A > B  113-119
+  t= 23  B: 113-119 out of order, kept
+  t= 23  B > A  ack 97  window 63
+  t= 28  A: no ack for 97, timeout now 16
+  t= 28  A > B  again 97-112
+  t= 31  B > A  ack 120  window 72
+  t= 35  A > B  fin 120
+  t= 38  B > A  ack 121  window 96
+A sent 11 data segments, 2 of them again. The link lost 2 segments
+B has 120 bytes, the same as the sent bytes: true

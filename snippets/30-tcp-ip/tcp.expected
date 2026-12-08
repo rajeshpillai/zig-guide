@@ -1,0 +1,36 @@
+1. B listens on port 80. A connects
+  A > B  syn  seq 16672
+    A: closed -> syn_sent
+  B > A  syn+ack  seq 97776  ack 16673
+    B: listen -> syn_received
+  A > B  ack  seq 16673  ack 97777
+    A: syn_sent -> established
+    B: syn_received -> established
+2. A sends 5 bytes, and B answers with 10
+  A > B  ack  seq 16673  ack 97777  "hello"
+  B > A  ack  seq 97777  ack 16678
+  B > A  ack  seq 97777  ack 16678  "hi there. "
+  A > B  ack  seq 16678  ack 97787
+3. A closes its side. B can still send, then B closes
+  A > B  fin+ack  seq 16678  ack 97787
+    A: established -> fin_wait_1
+    B: established -> close_wait
+  B > A  ack  seq 97787  ack 16679
+    A: fin_wait_1 -> fin_wait_2
+  B > A  ack  seq 97787  ack 16679  "bye."
+  A > B  ack  seq 16679  ack 97791
+  B > A  fin+ack  seq 97791  ack 16679
+    B: close_wait -> last_ack
+    A: fin_wait_2 -> time_wait
+  A > B  ack  seq 16679  ack 97792
+    B: last_ack -> closed
+    A got: "hi there. bye."
+    A waits in time_wait, then closes. B is closed
+4. a corrupt segment, with one bit flipped in the data
+  dropped: BadTcpChecksum
+5. A connects to port 81, where nothing listens
+  A > B  syn  seq 69074
+    A: closed -> syn_sent
+  B > A  rst+ack  seq 0  ack 69075
+    A: connection refused
+    A: syn_sent -> closed

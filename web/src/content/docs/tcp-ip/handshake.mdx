@@ -1,0 +1,136 @@
+---
+title: TCP Segments and the Handshake
+description: The TCP header and its checksum, sequence numbers that count bytes, and the states of one connection from the handshake to TIME-WAIT. A closed port answers with a reset.
+section: A TCP/IP Stack
+order: 2
+---
+
+import Playground from "../../../components/Playground.astro";
+import SnippetSource from "../../../components/SnippetSource.astro";
+
+IP carries packets between machines. TCP carries a stream of bytes between two
+programs. A TCP packet is a **segment**: a TCP header and some data, inside an
+IP packet from the [last chapter](/learn/tcp-ip/ip/).
+
+A connection has two ends. Each end is an address and a **port**, a 16-bit
+number that names one program on the machine. Here A is port 49152 at
+`192.0.2.10`, and B is a server on port 80 at `203.0.113.20`. To keep the trace
+short, this chapter connects A and B with a direct link, without the routers.
+
+## The header
+
+The TCP header is 20 bytes without options (RFC 9293):
+
+| Bytes | Field |
+| --- | --- |
+| 0 to 3 | The source port and the destination port, 2 bytes each. |
+| 4 to 7 | The **sequence number**: the number of the first byte in this segment. |
+| 8 to 11 | The **acknowledgment number**: the next byte that this end expects. |
+| 12 to 13 | The header length, and the flags `SYN`, `ACK`, `FIN`, `RST` and others. |
+| 14 to 15 | The window: how many more bytes this end can take. |
+| 16 to 19 | The checksum, and the urgent pointer, which programs rarely use. |
+
+The checksum is the Internet checksum again, with one addition. Before the
+segment, it adds a **pseudo-header**: both IP addresses, the protocol number and
+the TCP length. These bytes are not sent. They tie the segment to its addresses,
+so a segment that reaches the wrong machine fails the check.
+
+## The program
+
+<Playground name="30-tcp-ip.tcp" />
+
+The indented lines are changes of state. Each end of the connection has its own
+state.
+
+## What just happened
+
+**Each side picked its own first number.** A started at 16672 and B at 97776.
+These are the **initial sequence numbers**. One seed picks them here, so the
+page gives the same trace each time.
+
+**The handshake used three segments:**
+
+1. A sent `SYN` with seq 16672. A was now `syn_sent`.
+2. B answered `SYN+ACK` with its own seq 97776 and ack 16673. B was now
+   `syn_received`.
+3. A sent `ACK` with ack 97777. Both ends were now `established`.
+
+A `SYN` carries no data, but it takes one sequence number. So "ack 16673" is a
+clear answer to "seq 16672". The same is true for `FIN`. Each side now knows the
+first number of the other side, and knows that the other side has its own.
+
+**Sequence numbers count bytes, not segments.** A sent `hello`, 5 bytes, with
+seq 16673. B answered with ack 16678: 16673 plus 5. B then sent 10 bytes with
+seq 97777, and A answered with ack 97787. One number says how much of the stream
+is at the receiver. The [sequence numbers
+chapter](/learn/networking/sequence-numbers/) shows the same idea with one
+number for each message.
+
+**Each direction closes on its own.** A sent `FIN` and went to `fin_wait_1`.
+That means "I have nothing more to send". B acked the `FIN` and went to
+`close_wait`. Then B still sent `bye.`, and A received it. A connection with one
+side closed is **half-closed**.
+
+A program uses a half-close after it sends a whole request, to wait for the
+whole answer. When B had no more data, it sent its own `FIN` and went to
+`last_ack`. A acked it, and B was `closed`.
+
+**A did not close at once. It waited in `time_wait`.** The last ack of A can get
+lost. Then B sends its `FIN` again, and A must still be there to answer it.
+
+
+Also, old segments of this connection can still be on the network. They must die
+before a new connection uses the same two ports. So the end that closes first
+waits for twice the **maximum segment lifetime**. RFC 793 set that lifetime to 2
+minutes. Linux waits 60 seconds in `TIME_WAIT`.
+
+**The full state machine has 11 states.** This trace used 10 of them. The other
+one is `closing`: both sides send `FIN` at the same time, so each receives a
+`FIN` before the ack of its own.
+
+<SnippetSource name="30-tcp-ip.tcp" decl="State" />
+
+**A segment with one bad bit never reached the state machine.** The TCP checksum
+failed, so the stack dropped the segment, and nothing changed.
+
+**A port with no listener answered with a reset.** A sent `SYN` to port 81.
+Nothing listened there, so B answered `RST+ACK`, with ack 69075. The ack matched
+the `SYN` of A, so A accepted the reset and gave up. In a C program, `connect`
+then fails with `ECONNREFUSED`, "Connection refused". A reset is never sent in
+answer to a reset, or two machines could reset each other forever.
+
+## Check yourself
+
+A server is in `syn_received` after it sends `SYN+ACK`. It keeps a record of the
+half-open connection until the final `ACK` arrives. What can an attacker do with
+many `SYN` segments from false source addresses?
+
+The final `ACK` never comes, because the false addresses never got the
+`SYN+ACK`. The server keeps every record until a timer ends it. With enough
+`SYN` segments, the table of half-open connections fills, and real clients
+cannot connect. This is a **SYN flood**. **SYN cookies** are a defence: the
+server keeps no record at all, and puts what it needs into its initial sequence
+number. A real final `ACK` carries that number back, plus 1.
+
+## If you know C
+
+The C calls map onto the states. `listen` puts a socket in `listen`. `connect`
+sends `SYN`, and returns when the connection is `established`. `accept` returns
+a connection that finished its handshake. `close` sends `FIN`, and
+`shutdown(fd, SHUT_WR)` sends `FIN` but the socket can still read: the
+half-close of this chapter.
+
+`ss -tan` on Linux lists every TCP socket with its state, such as `ESTAB`,
+`TIME-WAIT` or `CLOSE-WAIT`. Many sockets in `CLOSE-WAIT` usually mean that a
+program does not close the connections that its peers closed.
+
+Real stacks do not let a seed pick the initial sequence numbers. RFC 6528 asks
+for a number that an attacker cannot guess, made from the two addresses, the two
+ports, a secret and a clock. An attacker who can guess the numbers can put false
+data into another machine's connection, and never see one of its packets.
+
+[Implement From
+Scratch](https://website-seven-murex-43.vercel.app/tcp-ip-stack-c) covers TCP
+segments, the handshake and closing in C.
+
+Next: [loss, order and retransmission](/learn/tcp-ip/reliable/).

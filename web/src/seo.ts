@@ -241,6 +241,24 @@ export const SECTIONS: Record<string, SectionMeta> = {
       "A 16-bit id alone falls to a guess in about 1,300 races. A random source port as well makes it about 37 million.",
     ],
   },
+  "tcp-ip": {
+    seoTitle: "A TCP/IP Stack in Zig: IPv4, ICMP, the TCP Handshake and Retransmission",
+    description:
+      "Build IPv4, ICMP and TCP as real bytes in Zig: the Internet checksum, a traceroute, " +
+      "the TCP state machine, and retransmission over a link that loses and reorders segments.",
+    lede:
+      "A socket hands bytes to the kernel, and the kernel adds headers. These " +
+      "three chapters build those headers as real bytes: IPv4 and ICMP through " +
+      "two routers, the TCP handshake and close, then acks, timers and a " +
+      "receive window over a link that loses and reorders segments. One seed " +
+      "drives every loss, and all of it runs in this page.",
+    takeaways: [
+      "A router checks only the IP header. The end that uses the data checks the data.",
+      "The Internet checksum is a sum, so it cannot see two 16-bit words that change places.",
+      "TCP numbers bytes, not segments. SYN and FIN each take one number, so each has a clear ack.",
+      "The receiver sets the window from its free buffer space. A slow reader can shut it to 0.",
+    ],
+  },
   browser: {
     seoTitle: "Build a Browser in Zig: Parse HTML, Match CSS, Lay Out, Render",
     description:

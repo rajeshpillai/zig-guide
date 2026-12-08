@@ -1,0 +1,144 @@
+---
+title: Loss, Order and Retransmission
+description: Send 120 bytes over a link that loses and reorders segments. A timer that doubles, three duplicate acks, a buffer that puts bytes back in order, and a window that a slow reader can shut.
+section: A TCP/IP Stack
+order: 3
+---
+
+import Playground from "../../../components/Playground.astro";
+import SnippetSource from "../../../components/SnippetSource.astro";
+
+The [last chapter](/learn/tcp-ip/handshake/) used a link that lost nothing. This
+chapter uses a link that loses 15 segments in 100, and holds each segment for 1
+to 4 ticks. So a later segment can arrive before an earlier one. One seed
+decides every loss and every delay.
+
+The Networking section already built the two core ideas over UDP: [a timeout and
+a window](/learn/networking/retransmission/), with one number for each message.
+This chapter shows what TCP adds:
+
+- Numbers that count bytes, so a resend can hold different bytes than the first
+  send.
+- A receiver that keeps segments that arrive early, and puts them in order.
+- A window that the **receiver** sets, from the free space in its buffer.
+- A timeout that doubles after each loss, and a resend that does not wait for
+  the timeout.
+
+The connection is already open. A sends 120 bytes to B, at most 16 in a segment,
+and then closes its side. The trace counts bytes from 0, as `tcpdump` does by
+default. On the wire, each number is the initial sequence number of A plus 1,
+plus the count.
+
+## The program
+
+<Playground name="30-tcp-ip.reliable" />
+
+The program runs the transfer two times, with two receive buffers.
+
+## What just happened
+
+**Segments arrived out of order, and B kept them.** In the first run, 32-47
+reached B at tick 1, before 0-15 and 16-31. B stored the bytes in their place
+and answered "ack 0". When the gap filled, one ack covered all three segments:
+"ack 48".
+
+<SnippetSource name="30-tcp-ip.reliable" decl="receiverSeg" />
+
+**The ack is cumulative.** "ack 48" means "I have every byte before 48". It says
+nothing about bytes after a gap. TCP added **selective acks** (SACK, RFC 2018)
+to name the blocks after a gap, as an option in the header.
+
+**B's buffer filled, and the window shut.** B had room for 48 bytes, and its
+program read only 8 bytes every 4 ticks. At tick 4, B had 48 bytes that its
+program had not read yet. So it advertised "window 0". A then had nothing in
+flight and could send nothing.
+
+**A probed the shut window.** Only an ack from B can open the window again. B
+sends an ack only when a segment arrives. So both sides could wait forever. A
+avoided this with a timer: at tick 13, it sent one byte. By then, B's program
+read some bytes, so B kept the byte and answered "window 23".
+
+Real stacks call this timer the **persist timer**.
+
+**A lost ack caused a needless resend.** At tick 32, B's "ack 96" was lost.
+Segment 88-95 was at B, but A did not know it. Its timer ran out at tick 37, and
+A sent 88-95 again. B already had those bytes, threw them away, and acked again.
+A sender cannot tell a lost segment from a lost ack.
+
+**Each timeout doubled the wait.** The timeout starts at 8 ticks here. After a
+timeout, A waits 16 ticks for the next ack, then 32, up to 64. If the network is
+full, resends at full speed make it more full. So TCP waits longer after each
+loss (RFC 6298). A new ack brings the timeout back to its start value.
+
+<SnippetSource name="30-tcp-ip.reliable" decl="senderTick" />
+
+**In the second run, three duplicate acks replaced the timer.** Segment 0-15 was
+lost, and the five segments after it arrived. Each one made B answer "ack 0"
+again. On the third duplicate, A sent 0-15 again at once, at tick 5. Its timer
+was due to run out at tick 8. This is **fast retransmit** (RFC 5681).
+
+TCP waits for three duplicates, not one, because reordering also makes
+duplicates. A segment that is only late also makes B repeat its last ack. An ack
+that changes the window does not count either, because it carries news about the
+buffer.
+
+**The first run could never fast retransmit.** Its window held 3 segments. After
+one loss, at most 2 later segments can arrive, so A sees at most 2 duplicates. A
+small window must wait for the timer. RFC 3042, **Limited Transmit**, lets a
+sender send new data on the first two duplicates, so that a third duplicate can
+come.
+
+**A gap in the stream shut the second window too.** When 0-15 arrived at tick 7,
+B had all 96 bytes at once, and its program read none of them yet. The program
+can read only bytes in order, and the gap at 0 held back the other 80 bytes.
+This wait behind one lost segment is **head-of-line blocking**. Every protocol
+with one ordered stream has it.
+
+**Both runs delivered every byte, in order.** The last line of each run compares
+B's 120 bytes with the bytes that A sent.
+
+## Check yourself
+
+In the first run, A waited until tick 48 to resend 96-111. B answered 112-119
+with "ack 96" at tick 43. Why did that ack not cause a fast retransmit?
+
+That ack was the only duplicate. A needs three. Also, its window, 32, was
+different from the last one, 24, so it did not count as a duplicate. Only one
+segment, 112-119, followed the lost one, so three duplicates could not happen.
+So A had to wait for its timer.
+
+## If you know C
+
+The kernel does all of this for a C program. `send` only copies bytes into the
+kernel's send buffer, and returns. The kernel sends them, and keeps them until
+an ack for them arrives. The window comes from the receive buffer, and
+`SO_RCVBUF` sets its size. The window field has 16 bits, so it cannot say more
+than 65,535 bytes. The **window scale** option (RFC 7323) multiplies it, so a
+fast link with a long delay can have megabytes in flight.
+
+The real timeout is not a constant. TCP measures the time from a send to its
+ack, and keeps a smoothed average and a variance (RFC 6298). The timeout is the
+average plus four times the variance, and at least 1 second. A resent segment
+gives no measurement, because its ack could belong to either send. That rule is
+**Karn's algorithm**.
+
+This chapter leaves out congestion control. Real TCP also keeps a **congestion
+window** that it grows while acks arrive and shrinks after a loss. It sends no
+more than the smaller of the two windows. Linux uses the CUBIC algorithm by
+default.
+
+[Implement From
+Scratch](https://website-seven-murex-43.vercel.app/tcp-ip-stack-c) covers the
+send side, windows, the receive side and retransmission in C.
+
+## Where this section ends
+
+The three chapters built the layers under a socket:
+
+- IP moves one packet between addresses, and checks only its header.
+- TCP numbers every byte, opens with three segments, and closes each direction
+  on its own.
+- Acks, timers and a receive buffer turn a lossy link into an ordered stream.
+
+The [Networking section](/learn/networking/) uses these layers through the
+socket API, and builds protocols on top of them.

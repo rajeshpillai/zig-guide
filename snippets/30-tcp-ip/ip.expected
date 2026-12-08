@@ -1,0 +1,44 @@
+1. A pings B: 192.0.2.10 to 203.0.113.20
+  36 bytes, 4 to a line:
+    45 00 00 24
+    00 01 40 00
+    40 01 3c b9
+    c0 00 02 0a
+    cb 00 71 14
+    08 00 37 7a
+    00 2a 00 01
+    7a 69 67 20
+    70 69 6e 67
+  header checksum 3cb9, and the checksum over the header is 0
+  R1 forwards to R2, ttl 63
+  R2 forwards to B, ttl 62
+  B gets echo request 1 from 192.0.2.10: "zig ping"
+  R2 forwards to R1, ttl 63
+  R1 forwards to A, ttl 62
+  A gets echo reply 1 from 203.0.113.20
+2. one bit flips in the header, in the ttl
+  R1 drops a packet: BadChecksum
+3. one bit flips in the data
+  R1 forwards to R2, ttl 63
+  R2 forwards to B, ttl 62
+  B drops an ICMP message: bad checksum
+4. two 16-bit words of the data change places
+  R1 forwards to R2, ttl 63
+  R2 forwards to B, ttl 62
+  B gets echo request 4 from 192.0.2.10: "g ziping"
+  R2 forwards to R1, ttl 63
+  R1 forwards to A, ttl 62
+  A gets echo reply 4 from 203.0.113.20
+5. traceroute: ttl 1, then 2, then 3
+  R1: ttl 1, the packet dies here
+  A gets time exceeded from 192.0.2.1, for echo 11
+  R1 forwards to R2, ttl 1
+  R2: ttl 1, the packet dies here
+  R1 forwards to A, ttl 63
+  A gets time exceeded from 198.51.100.2, for echo 12
+  R1 forwards to R2, ttl 2
+  R2 forwards to B, ttl 1
+  B gets echo request 13 from 192.0.2.10: "trace"
+  R2 forwards to R1, ttl 63
+  R1 forwards to A, ttl 62
+  A gets echo reply 13 from 203.0.113.20

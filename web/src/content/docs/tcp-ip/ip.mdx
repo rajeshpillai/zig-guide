@@ -1,0 +1,143 @@
+---
+title: IPv4, ICMP and the Checksum
+description: Build an IPv4 packet and an ICMP echo as bytes, and send them through two routers. The Internet checksum catches a flipped bit, and the TTL field gives a small traceroute.
+section: A TCP/IP Stack
+order: 1
+---
+
+import Playground from "../../../components/Playground.astro";
+
+A program that uses a socket hands bytes to the kernel. The kernel adds headers,
+and the bytes leave as a packet. The [socket
+chapter](/learn/networking/what-is-a-socket/) starts at the socket. This section
+starts below it, at the headers.
+
+The section has three layers, one in each chapter:
+
+1. **IP** carries one packet from one address to another, across routers. It
+   promises nothing: a packet can be lost, damaged, or late.
+2. **TCP** turns packets into a connection between two programs.
+3. **Reliability**: TCP sends again what IP lost, and puts the bytes back in
+   order.
+
+All three build packets as real bytes, in the formats of the standards. A queue
+of packets plays the part of the wires between the machines.
+
+## The network
+
+The program has two hosts and two routers:
+
+```
+A 192.0.2.10 -- 192.0.2.1 R1 198.51.100.1 -- 198.51.100.2 R2 203.0.113.1 -- 203.0.113.20 B
+```
+
+A router has one address on each network that it joins. The addresses come from
+the three ranges that RFC 5737 sets aside for documentation, so they can never
+belong to a real machine.
+
+Each node has a routing table. A host has one route, the **default route**: send
+everything to the nearest router. A router picks the route whose prefix matches
+the most bits. R1 knows that `192.0.2.0/24` is next to it, and sends everything
+else to R2.
+
+## The program
+
+<Playground name="30-tcp-ip.ip" />
+
+## What just happened
+
+**The ping is 36 bytes, and the first 20 are the IPv4 header.** The hex shows 4
+bytes on each line, the same layout as the diagrams in RFC 791:
+
+| Bytes | Value | Meaning |
+| --- | --- | --- |
+| `45` | 4, 5 | Version 4. The header is 5 words of 4 bytes, with no options. |
+| `00 24` | 36 | The total length of the packet. |
+| `00 01` | 1 | An identifier, used when a packet is split into pieces. |
+| `40 00` | | The flag "do not fragment". |
+| `40` | 64 | The TTL, "time to live". |
+| `01` | 1 | The protocol of the payload: 1 is ICMP, 6 is TCP. |
+| `3c b9` | | The header checksum. |
+| `c0 00 02 0a` | 192.0.2.10 | The source address. |
+| `cb 00 71 14` | 203.0.113.20 | The destination address. |
+
+The other 16 bytes are the ICMP message (RFC 792). Type `08` is an echo request,
+and `00` would be the reply. Then come a checksum, an identifier (`00 2a`), a
+sequence number (`00 01`), and the data, `zig ping`.
+
+**The checksum is a sum.** The Internet checksum (RFC 1071) adds the bytes as
+16-bit numbers. The sum adds each carry from the top bit to the bottom bit
+again. Then it inverts the result and stores it in the header. Over a header
+that holds its checksum, the same sum gives 0. That is how a receiver checks it:
+one sum, then one compare with 0.
+
+The IPv4 checksum covers only the header. The ICMP checksum covers the ICMP
+message. TCP has its own, in the next chapter.
+
+**Each router changed the packet.** R1 forwarded the ping with a TTL of 63, and
+R2 with 62. A router subtracts 1 from the TTL at each hop. The header changed,
+so each router also computed the header checksum again. Real routers update the
+checksum with a small calculation instead of a full sum (RFC 1624).
+
+**One flipped bit in the header: the first router dropped it.** The flip was in
+the TTL. R1 checked the header checksum, found a sum that was not 0, and dropped
+the packet. Nobody told A. IP does not report damage.
+
+**One flipped bit in the data: the routers sent it on.** A router checks only
+the IP header, so R1 and R2 forwarded the bad packet. Host B checked the ICMP
+checksum and dropped it. The end that uses the data checks the data. The routers
+in the middle only check what they read.
+
+**Two words that changed places: nobody noticed.** The data `zig ping` arrived
+as `g ziping`, and B answered it. Addition gives the same sum in any order. So
+the Internet checksum cannot see two 16-bit words that change places. The
+checksum is cheap, and it is weak. On each wire, Ethernet adds a much stronger
+check, a CRC of 32 bits, so most damage never reaches IP.
+
+**The TTL made a traceroute.** A sent a ping with a TTL of 1. R1 subtracted 1,
+reached 0, and dropped the packet. R1 then sent an ICMP **Time Exceeded**
+message back to A, from its own address, `192.0.2.1`.
+
+With a TTL of 2, the packet died at R2, and `198.51.100.2` answered. With a TTL
+of 3, the packet reached B. So A learned every router on the path, in order.
+
+The Time Exceeded message holds the IP header and the first 8 bytes of the dead
+packet. Those 8 bytes include the ICMP sequence number. That is how A knew which
+probe each answer belonged to: echo 11, then echo 12.
+
+The TTL exists to stop packets that loop between routers forever. Traceroute
+uses it for something else. On Linux, `traceroute` sends UDP packets by default,
+and `traceroute -I` sends ICMP echoes as this program does.
+
+## Check yourself
+
+Each router computed the IP header checksum again. Neither router computed the
+ICMP checksum again. Why is the ICMP checksum still correct at B?
+
+The router changed only the TTL, and the TTL is in the IP header. The IP
+checksum covers the header, so it had to change. The ICMP checksum covers only
+the ICMP message, and no router changed a byte of it. For the same reason, B
+caught the flipped data bit that both routers sent on.
+
+## If you know C
+
+In C, these headers are `struct iphdr` or `struct ip` from `<netinet/ip.h>`, and
+`struct icmphdr` from `<netinet/ip_icmp.h>`. A C program often casts a pointer
+to the received bytes to one of these structs. That works only if the struct has
+no padding, the bytes are aligned, and every field goes through `ntohs` or
+`ntohl`. This chapter reads each field with an explicit byte order instead, as
+the [binary protocols chapter](/learn/networking/binary-protocols/) explains.
+
+To send a packet with its own IP header, a C program opens a **raw socket**,
+`socket(AF_INET, SOCK_RAW, IPPROTO_ICMP)`, which needs root on Linux. A user
+space stack such as the one in this section usually reads and writes whole
+Ethernet frames through a TAP device instead. Then it must also answer ARP, the
+protocol that maps an IP address to an Ethernet address. This chapter has no
+Ethernet layer, so it has no ARP.
+
+[Implement From
+Scratch](https://website-seven-murex-43.vercel.app/tcp-ip-stack-c) builds a
+network stack in C over a TAP device, with Ethernet, ARP, IPv4, ICMP, UDP and
+TCP.
+
+Next: [TCP segments and the handshake](/learn/tcp-ip/handshake/).
