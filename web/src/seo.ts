@@ -202,19 +202,22 @@ export const SECTIONS: Record<string, SectionMeta> = {
     seoTitle: "Write a Programming Language in Zig",
     description:
       "Build a small language from zero: a lexer, a recursive descent parser, a " +
-      "tree-walking interpreter, call frames, a bytecode compiler and a VM.",
+      "tree-walking interpreter, call frames, a bytecode compiler, a VM and a " +
+      "mark-and-sweep garbage collector.",
     lede:
       "This section builds a language with variables, arithmetic, conditionals " +
       "and loops, one stage at a time. Each chapter takes the output of the " +
       "previous chapter. Characters become tokens, and tokens become a tree. " +
       "An interpreter walks the tree. Then a compiler changes the same tree to " +
-      "bytecode for a stack machine. No part needs a kernel, so all of the " +
+      "bytecode for a stack machine, and a collector frees the heap values that " +
+      "the program can no longer reach. No part needs a kernel, so all of the " +
       "parts run in this page.",
     takeaways: [
       "A lexer is one pass with one character of lookahead. The lexer removes the whitespace, so no later stage must think about whitespace.",
       "Operator precedence is not a table that the parser reads. Precedence is the shape of the call chain: one function for each level, and each function calls the next tighter level.",
       "A tree-walking interpreter is a function that switches on the node kind and calls itself. All the other code is bookkeeping about names.",
       "A compiler and an interpreter differ in when the walk occurs, not in what the walk computes. The same tree gives the same answer in the two cases.",
+      "A garbage collector frees what the roots cannot reach. A cycle that nothing else points at is garbage, and a reference counter never sees that.",
     ],
   },
   "getting-started": {

@@ -1,0 +1,16 @@
+1. keep = (1 2 3), a root
+  cells: # # # . . . . .   3 of 8 in use
+2. (10 20), then the program forgets it
+  cells: # # # # # . . .   5 of 8 in use
+3. a <-> b, two pairs that point at each other, no root
+  cells: # # # # # # # .   7 of 8 in use
+  reference counts: a = 1, b = 1
+4. more = (4 5), a root: the heap fills up
+  gc: marked 4, freed 4
+  cells: # # # # . . . #   5 of 8 in use
+  keep = (1 2 3)
+  more = (4 5)
+5. big = (6 7 8 9), a root
+  gc: marked 8, freed 0
+  OutOfMemory
+  cells: # # # # # # # #   8 of 8 in use
