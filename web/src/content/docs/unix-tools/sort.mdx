@@ -8,17 +8,17 @@ order: 4
 import Playground from "../../../components/Playground.astro";
 
 The first three tools never held more than one full buffer. `sort` cannot do
-that. You cannot know which line comes first until you see the last line.
-Thus in this chapter, the streaming loop stops. The chapter has a question
-that the earlier tools did not have.
+that. You cannot know which line comes first until you see the last line. So in
+this chapter, the streaming loop stops, and a new question comes up that the
+earlier tools never had.
 
 **Where are the lines in memory?**
 
-To read the lines, the program must hold all of them. To sort the lines, the
-program must move them. After the sort, something must still point at the
-correct bytes. This is the ownership question from [Who Owns This
+To read the lines, the program must hold all of them. To sort them, it must move
+them. After the sort, something must still point at the right bytes. This is the
+ownership question from [Who Owns This
 Memory](/learn/systems-from-scratch/who-owns-this-memory/). `sort` is the first
-program where you cannot avoid the question.
+program where you cannot avoid it.
 
 There are two answers that work:
 
@@ -26,9 +26,9 @@ There are two answers that work:
 - Keep the full input in one buffer, and sort a list of *pointers into the
   buffer*.
 
-For all input that fits, the real `sort` uses the second answer. To move an
-8-byte pointer costs less than to move a 200-byte line, and the preparation
-costs nothing.
+For any input that fits, the real `sort` uses the second answer. To move an
+8-byte pointer costs less than to move a 200-byte line, and the setup costs
+nothing.
 
 ## The program
 
@@ -38,38 +38,36 @@ costs nothing.
 
 **The program copied nothing.** The last line shows this: 40 bytes of pointers
 and zero bytes of copied text. Each entry in the sorted list is a slice that
-points back into the original input. Thus the sort of five lines moved five
+points back into the original input. So the sort of five lines moved five
 pointers, and the text stayed exactly where it was.
 
-The contract of the function states the cost of that decision: the result is
-valid only while the input buffer is valid. Assume that a function owns the
-buffer and returns those slices. Then you have the dangling pointer from [The
-Stack](/learn/systems-from-scratch/the-stack/), but now you have a full array
-of dangling pointers.
+The function's contract states the cost of that choice: the result is good only
+while the input buffer is. Suppose a function owns the buffer and returns those
+slices. Then you have the dangling pointer from [The
+Stack](/learn/systems-from-scratch/the-stack/), but now a whole array of them.
 
 **`Zebra` sorted before `apple`.** This is not a bug. It is byte order. `Z` is
 90 and `a` is 97, so each capital letter sorts before each lower-case letter.
 `LC_ALL=C sort` does the same.
 
-Plain `sort` uses the collation of the locale, and the collation puts `apple`
-first. For this reason, the two commands give different results on the same
-file. An order that is easier for people than byte order is a question about
-the locale, not about the sort.
+Plain `sort` uses the locale's collation, which puts `apple` first. That is why
+the two commands give different results on the same file. An order that suits
+people better than byte order is a question for the locale, not for the sort.
 
 **Both copies of `apple` stayed.** A sort does not remove duplicates. `sort -u`
-removes them, in a separate pass. The question "are these adjacent lines
-equal?" is cheap only after the sort.
+removes them, in a separate pass. The question "are these adjacent lines equal?"
+is cheap only after the sort.
 
-**The full program used no heap.** `FixedBufferAllocator` gives out parts of a
-4 KB array on the stack. When the array is full, the allocator returns
-`error.OutOfMemory`, as all other allocators do. That is the correct failure
-for a tool with a fixed memory budget. A C version uses an arena for the same
-job, and the programmer writes the bookkeeping by hand.
+**The full program used no heap.** `FixedBufferAllocator` gives out parts of a 4
+KB array on the stack. When the array is full, the allocator returns
+`error.OutOfMemory`, as all other allocators do. That is the right failure for a
+tool with a fixed memory budget. A C version uses an arena for the same job,
+with the bookkeeping written by hand.
 
 ## Check yourself
 
-The input has five lines, and the program allocated one thing. What was it?
-What must change to sort a file that is too large for memory?
+The input has five lines, and the program allocated one thing. What was it? What
+must change to sort a file that is too large for memory?
 
 The program allocated the *list of slices*, not the lines. For a file that is
 larger than memory, do these steps:
@@ -77,12 +75,11 @@ larger than memory, do these steps:
 1. Sort the part that fits.
 2. Write that sorted run to a temporary file.
 3. Do steps 1 and 2 again until no input remains.
-4. Merge the sorted runs. Keep only one line from each run in memory at a
-   time.
+4. Merge the sorted runs. Keep only one line from each run in memory at a time.
 
-That is an external merge sort. The real `sort` changes to this method for
-large files. Because of the merge step, `sort` always could handle files that
-are larger than the computer that it runs on.
+That is an external merge sort. The real `sort` switches to it for large files.
+Because of the merge step, `sort` has always handled files larger than the
+memory of the computer that it runs on.
 
 ## If you know C
 
@@ -94,17 +91,16 @@ char *lines[MAX_LINES];       /* pointers into one big buffer */
 qsort(lines, n, sizeof(char *), cmp);
 ```
 
-Zig removes two problems. The first problem: the comparator of `qsort` gets
-`const void *` and starts with a cast. The classic bug is in that cast.
+Zig removes two problems. The first: the `qsort` comparator gets `const void *`
+and starts with a cast. The usual bug is in that cast.
 
-The argument is a pointer to the array *element*. Thus for an array of
-`char *`, the argument is a `char **`. If you get that one indirection wrong,
-the code compiles without a warning and sorts garbage. `std.mem.sort` is
-generic over the element type, so the comparator gets the two elements
-themselves.
+The argument is a pointer to the array *element*. So for an array of `char *`,
+the argument is a `char **`. Get that one level of pointer wrong, and the code
+compiles with no warning and sorts garbage. `std.mem.sort` is generic over the
+element type, so the comparator gets the two elements themselves.
 
-The second problem: `MAX_LINES` is a real limit. A C version must select the
-limit in advance and check it on each append. `ArrayList` grows and asks the
-allocator for memory, and the allocator can refuse.
+The second: `MAX_LINES` is a real limit. A C version must pick the limit in
+advance and check it on each append. `ArrayList` grows and asks the allocator
+for memory, and the allocator can refuse.
 
 Next: [cut](/learn/unix-tools/cut/), which returns to one line at a time.

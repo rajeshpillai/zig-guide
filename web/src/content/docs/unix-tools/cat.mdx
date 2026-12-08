@@ -7,10 +7,10 @@ order: 1
 
 import Playground from "../../../components/Playground.astro";
 
-`cat` copies its input to its output. That is the full specification, and it
-is a good place to start.
+`cat` copies its input to its output. That is the whole specification, and it is
+a good place to start.
 
-Each program that moves bytes has the same loop:
+Every program that moves bytes has the same loop:
 
 1. Keep a fixed buffer.
 2. Read into a part of the buffer.
@@ -18,9 +18,8 @@ Each program that moves bytes has the same loop:
 4. Do the steps again.
 
 The loop never asks **how large is the input?** It never needs to know. A
-program with this loop copies a four-byte file and a four-gigabyte file with
-the same code and the same memory. At no time does the program hold more than
-one full buffer.
+program with this loop copies a four-byte file and a four-gigabyte file with the
+same code and the same memory. It never holds more than one full buffer.
 
 ## The program
 
@@ -28,40 +27,38 @@ one full buffer.
 
 ## What just happened
 
-**The buffer is four bytes, and the program still copied 44.** The small
-buffer shows that the size of the buffer does not change the correctness. The
-size controls only the quantity of memory and the number of syscalls.
+**The buffer is four bytes, and the program still copied 44.** The small buffer
+shows that the buffer size does not change the result. The size changes only how
+much memory the program uses and how many syscalls it makes.
 
 Real `cat` reads 128 KB at a time. Each read is a trip into the kernel, and
 fewer trips are faster. A smaller buffer still gives the correct output.
 
 **The read returns the bytes that it has, which can be fewer than you asked
-for.** `readSliceShort` fills the buffer *up to* its size and tells you how
-many bytes it actually got.
+for.** `readSliceShort` fills the buffer *up to* its size and tells you how many
+bytes it really got.
 
-A common bug in programs like this one is to think that the buffer is now
-full. Then you write the full buffer, with the old bytes from the last read,
-and the output contains garbage. The bug appears only under load, because only
-under load does a read return fewer bytes.
+A common bug in programs like this one is to assume that the buffer is now full.
+Then you write the whole buffer, with old bytes from the last read, and the
+output has garbage in it. The bug shows only under load, because a short read
+happens mostly under load.
 
-A write can also be partial. Thus the loop calls `writeAll`, not a single
-write.
+A write can also be partial. So the loop calls `writeAll`, not a single write.
 
-**End of input is a read that returns zero bytes.** The end of a file is not
-a problem, so the reader does not report it as an error. The loop stops when
-a read returns nothing.
+**End of input is a read that returns zero bytes.** The end of a file is not a
+problem, so the reader does not report it as an error. The loop stops when a
+read returns nothing.
 
 ## Check yourself
 
-The program never checks if the input contains text. Does the program work on
-a JPEG?
+The program never checks whether the input is text. Does it work on a JPEG?
 
-Yes, and without changes. No part of the loop examines a byte. Thus the loop
-has no idea of a character, a line or an encoding that it can get wrong.
+Yes, with no change. No part of the loop looks at a byte. So the loop knows
+nothing about characters, lines or encodings, and it cannot get them wrong.
 
-For the same reason, `cat` on a binary file makes your terminal show garbage,
-and `cat` does not fail. The bytes arrive without changes. The terminal is the
-part that tries to interpret them.
+For the same reason, `cat` on a binary file fills your terminal with garbage,
+and `cat` does not fail. The bytes arrive unchanged. The terminal is the part
+that tries to make sense of them.
 
 ## If you know C
 
@@ -74,14 +71,14 @@ while ((n = read(0, buf, sizeof buf)) > 0)
     write(1, buf, n);       /* n, never sizeof buf */
 ```
 
-It is normal for `read` to return fewer bytes than you requested. It is also
-normal for `write` to write fewer bytes than you gave it. Thus a correct C
-version needs its own loop around the write. The `writeAll` function of Zig is
-that loop, already written.
+It is normal for `read` to return fewer bytes than you asked for. It is also
+normal for `write` to write fewer bytes than you gave it. So a correct C version
+needs its own loop around the write. Zig's `writeAll` is that loop, already
+written.
 
-C makes you check for `-1` and examine `errno`, but Zig does not. In Zig, a
-failure is an error in the return type. Thus `try` handles the failure, and
-you cannot confuse `-1` with a byte count.
+C makes you check for `-1` and look at `errno`. Zig does not. In Zig, a failure
+is an error in the return type. So `try` handles the failure, and you cannot
+confuse `-1` with a byte count.
 
 Next: [wc](/learn/unix-tools/wc/). It is the same loop with one bit of memory
 added.

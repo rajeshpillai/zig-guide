@@ -6,7 +6,7 @@ const std = @import("std");
 /// Write `value` as decimal into `buf`, and return the part that it used.
 ///
 /// The digits come out in reverse. The only cheap way to get a digit is
-/// `value % 10`, and that gives you the *last* digit. Thus the function writes
+/// `value % 10`, and that gives you the *last* digit. So the function writes
 /// the digits into the end of the buffer. It takes the slice from the
 /// position where it stopped.
 fn decimal(buf: []u8, value: i64) []const u8 {

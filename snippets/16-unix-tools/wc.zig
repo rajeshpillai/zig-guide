@@ -11,7 +11,7 @@ fn isSpace(c: u8) bool {
 
 /// One pass, one byte at a time, one bit of state. `in_word` is the state
 /// machine. The function counts a word when the input moves from a space into
-/// a non-space. Thus runs of spaces cost nothing, and it reads each byte once.
+/// a non-space. So runs of spaces cost nothing, and it reads each byte once.
 fn count(text: []const u8) Counts {
     var c: Counts = .{};
     var in_word = false;

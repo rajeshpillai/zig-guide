@@ -4,7 +4,7 @@
 const std = @import("std");
 
 /// Sort the lines of `text`, and return slices that point back into `text`.
-/// The function copies nothing. Thus the result is valid only while `text` is
+/// The function copies nothing. So the result is valid only while `text` is
 /// valid. The caller frees exactly one thing: the list of pointers.
 fn sortLines(allocator: std.mem.Allocator, text: []const u8) ![][]const u8 {
     var lines: std.ArrayList([]const u8) = .empty;
@@ -20,7 +20,7 @@ fn sortLines(allocator: std.mem.Allocator, text: []const u8) ![][]const u8 {
     return slice;
 }
 
-/// Byte order, as in `LC_ALL=C sort`. Thus "Zebra" comes before "apple":
+/// Byte order, as in `LC_ALL=C sort`. So "Zebra" comes before "apple":
 /// upper case is 65..90, and lower case is 97..122.
 fn lessThan(_: void, a: []const u8, b: []const u8) bool {
     return std.mem.order(u8, a, b) == .lt;

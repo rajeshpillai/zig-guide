@@ -8,83 +8,78 @@ order: 7
 import Playground from "../../../components/Playground.astro";
 
 People know `make` as a language with strange rules about tabs. Remove the
-syntax, and two small ideas remain. This chapter builds both ideas, so that
-the tool is easier to understand.
+syntax, and two small ideas remain. This chapter builds both, and then the tool
+is easy to understand.
 
-The first idea: **the targets make a graph.** `app` needs `main.o` and
-`util.o`, and each object needs its `.c` file. To build in the correct order,
-visit a node only after all of the nodes that it depends on. That is a
-topological sort.
+The first idea: **the targets make a graph.** `app` needs `main.o` and `util.o`,
+and each object needs its `.c` file. To build in the correct order, visit a node
+only after all of the nodes that it depends on. That is a topological sort.
 
-The second idea: **a timestamp decides if work occurs.** A target is stale if
-one of its dependencies is newer than the target. Because of this one
+The second idea: **a timestamp decides whether work happens.** A target is stale
+if one of its dependencies is newer than the target. Because of this one
 comparison, `make` is faster than a shell script that builds everything again.
 
 ## The program
 
 <Playground name="16-unix-tools.make" />
 
-The stamps are in place of file modification times, and a higher stamp is
-newer. `main.c` is 30 and `main.o` is 20. Thus someone edited the source after
-the last build of the object. `util.c` is 10 and `util.o` is 20, so `util.o`
-is current.
+The stamps stand in for file modification times, and a higher stamp is newer.
+`main.c` is 30 and `main.o` is 20. So someone edited the source after the last
+build of the object. `util.c` is 10 and `util.o` is 20, so `util.o` is current.
 
 ## What just happened
 
 **The build order put the objects before the binary.** No line declared that
-order. The order is the result of two rules: visit the dependencies first, and
-append each target only on the return. This is depth-first post-order, and it
-is how you write a topological sort in code.
+order. The order comes from two rules: visit the dependencies first, and add
+each target only on the way back. This is depth-first post-order, and it is how
+you write a topological sort in code.
 
 **Only `main.o` needed a new build.** Its source is newer than `main.o`.
-`util.o` is newer than its source, so the program skipped `util.o`. Here,
-`make` saves time. On a large project, almost all targets are current, and
-the check costs one integer comparison for each target.
+`util.o` is newer than its source, so the program skipped `util.o`. This is
+where `make` saves time. On a large project, almost every target is current, and
+the check costs one integer comparison per target.
 
-**The `state` array is the cycle check.** The program marks each target 1
-while it visits the dependencies of that target. It marks the target 2 when the
-visit is complete. If the program finds a target that is still 1, the graph has
-a loop.
+**The `state` array is the cycle check.** The program marks each target 1 while
+it visits that target's dependencies. It marks the target 2 when the visit ends.
+If the program finds a target that is still 1, the graph has a loop.
 
 In that case, the program returns `error.CircularDependency`. It does not
 recurse until the stack overflows. Real `make` also finds the loop. It prints
-`Circular b <- a dependency dropped`, removes the edge, and continues.
+`Circular b <- a dependency dropped`, drops the edge, and goes on.
 
-**The program does not model one thing.** When `make` builds `main.o` again,
-the timestamp of `main.o` becomes *now*. Then `app` is stale too. Real `make`
-calculates again after each step, so the stale state moves up the graph. The
-program above never runs a command. Thus it reports only one snapshot of the
-stale targets.
+**The program does not model one thing.** When `make` builds `main.o` again, the
+timestamp of `main.o` becomes *now*. Then `app` is stale too. Real `make` checks
+again after each step, so staleness moves up the graph. The program above never
+runs a command, so it reports only one snapshot of the stale targets.
 
 ## Check yourself
 
-`make` is famously strict about a rule: a recipe line starts with a tab, not
+`make` is famously strict about one rule: a recipe line starts with a tab, not
 spaces. You built the tool above. Does that rule do any work?
 
-The rule does almost no work, and the author of `make` said this too. The tab shows the
-difference between a recipe line and a continuation of the rule. A better
-parser can find that difference without the tab.
+Almost none, and the author of `make` said so too. The tab tells a recipe line
+apart from a continuation of the rule. A better parser can tell them apart
+without the tab.
 
-The rule stays because a change can break each Makefile that exists. Many
+The rule stays because a change would break every Makefile that exists. Many
 things in Unix stay the same for this reason. The graph and the timestamps are
 the design. The tab is an early decision that nobody could change later.
 
 ## If you know C
 
-Almost certainly, you wrote a Makefile but never wrote `make`. The
-translation is direct. The prerequisites of a rule are its edges. `$@` and
-`$<` are the target and the first prerequisite of the node that you are at.
+You almost certainly wrote a Makefile at some time, but probably not `make`. The
+mapping is direct. The prerequisites of a rule are its edges. `$@` and `$<` are
+the target and the first prerequisite of the current node.
 
 A C implementation must do one thing that this program skips. It must get the
 timestamp with `stat`, and it must handle a file that does not exist. A target
-that does not exist has no mtime. That target must compare as "older than
+that does not exist has no mtime. That target must count as "older than
 everything", so that `make` builds it. The C version uses 0 for this case, and
-that is the correct simplification.
+that shortcut is correct.
 
 ## Where to go next
 
-This is the last of the seven programs. Together, the programs use these
-ideas:
+This is the last of the seven programs. Together, the programs use these ideas:
 
 - A fixed buffer with a streaming loop.
 - A state machine.
@@ -94,7 +89,6 @@ ideas:
 - A conversion.
 - A graph.
 
-[Groundwork](/learn/systems-from-scratch/) gives the same treatment to the
-language itself, and it starts from what a byte is. For a larger project, see
-the [ORM](/learn/orm/). It is one library with an open design, with one
-decision in each chapter.
+[Groundwork](/learn/systems-from-scratch/) does the same for the language
+itself, and it starts from what a byte is. For a larger project, see the
+[ORM](/learn/orm/): one library, designed in the open, one decision per chapter.

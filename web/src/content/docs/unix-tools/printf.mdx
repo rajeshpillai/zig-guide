@@ -7,7 +7,7 @@ order: 6
 
 import Playground from "../../../components/Playground.astro";
 
-Each tool before this one moved bytes that already existed. `printf` makes new
+Every tool before this one moved bytes that already existed. `printf` makes new
 bytes. For the number 42, some code must make the two characters `4` and `2`.
 Nothing in the computer does this for you. 42 is a bit pattern, `"42"` is two
 bytes, and you write the arithmetic for the conversion.
@@ -19,10 +19,10 @@ The algorithm is division:
 3. The quotient is the rest of the number.
 4. Do the steps again until the quotient is zero.
 
-These steps give you all the digits correctly, but in reverse order, because
-you get the last digit first.
+These steps give you every digit, but in reverse order, because you get the last
+digit first.
 
-Thus write the digits into the **end** of a buffer, and move to the front.
+So write the digits into the **end** of a buffer, and move towards the front.
 When you stop, the number is the tail of the buffer. Return a slice from the
 position where you stopped. You never have to reverse the digits in a second
 pass.
@@ -33,74 +33,73 @@ pass.
 
 ## What just happened
 
-**Zero needed its own line of code.** The loop runs while the value is more
-than zero. Thus for zero, the loop never runs, and you get an empty string. An
-integer formatter that you write by hand needs this special case at the top.
-Without the special case, a count of 0 prints as nothing.
+**Zero needed its own line of code.** The loop runs while the value is more than
+zero. So for zero, the loop never runs, and you get an empty string. A
+hand-written integer formatter needs this special case at the top. Without it, a
+count of 0 prints as nothing.
 
 **The most negative number printed correctly.** This is the main trap in this
-program. The obvious way to handle a negative number is to keep the sign and
+program. The obvious way to handle a negative number is to note the sign and
 negate: `n = -value`. For `i64`, that works for all values except one.
 
-The range is -9223372036854775808 to 9223372036854775807. Thus the smallest
-value has no positive equivalent, and `-value` overflows. In C, that is
-undefined behaviour. In practice, C gives you the same negative number back.
-After that, the loop makes garbage or does not stop.
+The range is -9223372036854775808 to 9223372036854775807. So the smallest value
+has no positive twin, and `-value` overflows. In C, that is undefined behaviour.
+In practice, C gives you the same negative number back. After that, the loop
+makes garbage or does not stop.
 
-The program negates in a wider type before it narrows the value. Thus the
-intermediate value has space. In a build with safety checks on, a mistake here
-stops the program, and the program does not print nonsense. That is [the main
-reason](/learn/systems-from-scratch/when-checks-are-off/) to develop in a
-safety build.
+The program negates in a wider type and then narrows the value, so the
+in-between value has room. In a build with safety checks on, a mistake here
+stops the program. It does not print nonsense. That is [the main
+reason](/learn/systems-from-scratch/when-checks-are-off/) to develop in a safety
+build.
 
-**The scanner is a state machine with two states**: it copies bytes, or it
-holds a `%`. A format string needs nothing more. `%%` exists because `%` is
-special. Thus you need a way to say that you want the character itself.
+**The scanner is a state machine with two states**: it copies bytes, or it holds
+a `%`. A format string needs nothing more. `%%` exists because `%` is special,
+so you need a way to ask for the character itself.
 
-**An unknown specifier printed itself back.** `%q` came out as `%q`. The
-program did not drop it or guess its meaning. When you cannot know the
-intention, print the input without change. This helps the user find the typo.
+**An unknown specifier printed itself back.** `%q` came out as `%q`. The program
+did not drop it or guess what it meant. When you cannot know what the user
+meant, print the input unchanged. That helps the user find the typo.
 
 ## Check yourself
 
 The buffer for the digits is 24 bytes. Where does that number come from, and
-what occurs if the buffer is too small?
+what happens if the buffer is too small?
 
-The largest `i64` has 19 digits. With a sign, that is 20, so 24 has more space
-than necessary. If the buffer is too small, the writes go past the front of
-the buffer. In a safety build, the program catches an index-out-of-bounds. In
-a release build, the writes go into memory that you do not own.
+The largest `i64` has 19 digits. With a sign, that is 20, so 24 is more than
+enough. If the buffer is too small, the writes go past the front of the buffer.
+In a safety build, the program catches an index-out-of-bounds. In a release
+build, the writes go into memory that you do not own.
 
-You must calculate this buffer size by hand, and the size must be correct.
-Thus real implementations write the bound next to the buffer. They do not
-select a round number.
+You must calculate this buffer size by hand, and it must be right. So real code
+writes the reason for the size next to the buffer. It does not pick a round
+number.
 
 ## If you know C
 
-You wrote this loop before, and you know the problem of `INT_MIN`:
+You probably wrote this loop before, and you know the `INT_MIN` problem:
 
 ```c
 if (value < 0) { *p++ = '-'; value = -value; }   /* UB at INT_MIN */
 ```
 
-The usual C fix is to do the arithmetic on a negative accumulator, so that no
-negation is necessary. The Zig fix here is to widen first, which is easier to
-read.
+The usual C fix is to do the arithmetic on a negative value, so that the code
+never negates. The Zig fix here is to widen first, which is easier to read.
 
 C also makes you build the argument list. `printf` is variadic, so you need
 `va_list`, `va_arg`, and a promise to the compiler. The promise is that the
-types in the format string match the arguments that you gave. The language
-does not check the promise.
+types in the format string match the arguments that you gave. The language does
+not check it.
 
-`%d` with a `long` is undefined behaviour. In this way, a `printf` that looks
-correct often corrupts a program. Modern compilers give a warning through
+`%d` with a `long` is undefined behaviour. That is how a `printf` that looks
+correct often breaks a program. Modern compilers warn through
 `__attribute__((format))`. But compiler authors added that warning later,
 outside the language itself.
 
-Zig intentionally has no variadic functions. `std.fmt` takes a tuple, and the
-compiler checks the format string against the tuple at compile time. A
-mismatch is a build error, not a problem at run time. The chapter about this
-is [Formatting](/learn/standard-library/formatting/).
+Zig has no variadic functions, on purpose. `std.fmt` takes a tuple, and the
+compiler checks the format string against the tuple at compile time. A mismatch
+is a build error, not a problem at run time. The chapter about this is
+[Formatting](/learn/standard-library/formatting/).
 
 Next: [make](/learn/unix-tools/make/), the last tool, and the only tool that is
 really an algorithm.
