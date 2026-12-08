@@ -29,6 +29,38 @@
  * page, once per palette per mode, so a future palette edit cannot quietly
  * fail AA.
  */
+@font-face {
+  font-family: "Overused Grotesk";
+  src: url("/fonts/overused-grotesk-latin.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-latin-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Departure Mono";
+  src: url("/fonts/departure-mono-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Light, not `light dark`. An untouched page used to follow the reader's
      system setting; it now opens light whatever that setting says, and the
@@ -37,37 +69,51 @@
      gets one light page before they reach for the toggle. */
   color-scheme: light;
 
-  --bg: light-dark(#faf7f2, #1a1613);
-  --surface: light-dark(#f2ece2, #241f1a);
+  /* Studio: neutral greys with no hue, white panels on a grey page, and ink
+     as the accent. The page sits one step below the panels, so a card reads
+     as a card from its fill and a soft shadow rather than from a border. */
+  --bg: light-dark(#f7f7f8, #111213);
+  --surface: light-dark(#ffffff, #191a1c);
   /* Lifted off the surface: buttons, the copy affordance. */
-  --raised: light-dark(#e8e0d3, #302921);
+  --raised: light-dark(#f4f4f5, #242527);
   /* Recessed into it: program output, which is not part of the page. */
-  --sunken: light-dark(#f5efe6, #14110e);
-  --border: light-dark(#ddd3c4, #3d342a);
-  --text: light-dark(#2b2622, #ede4d8);
-  --muted: light-dark(#6b6055, #a89a89);
-  /* One pair per palette, all three declared here rather than each inside its
+  --sunken: light-dark(#f3f3f4, #0c0d0e);
+  /* The sidebar column, one step between the page and a panel. */
+  --panel: light-dark(#fafafa, #151617);
+  --border: light-dark(#e4e4e7, #2f3033);
+  --text: light-dark(#272727, #f2f4f7);
+  --muted: light-dark(#6a6a6a, #a9b0ba);
+  /* One pair per palette, all declared here rather than each inside its
      own block below. The picker has to paint a swatch for a palette that is
      not the active one, and CSS cannot read another selector's variable, so
      this is what stops a swatch from drifting away from the palette it claims
      to show. `--accent` is whichever of them is currently in force. */
+  --accent-studio: light-dark(#1d1d1f, #f2f4f7); /* ink */
   --accent-zig: light-dark(#8a5400, #f7a41d); /* Zig amber */
   --accent-nord: light-dark(#40618c, #96cbda); /* Nord Frost */
   --accent-paper: light-dark(#7a4a12, #e0a256); /* sepia ink */
-  --accent: var(--accent-paper);
-  --on-accent: light-dark(#faf7f2, #1a1613);
-  --ok: light-dark(#3f6b2a, #7fb069);
-  --err: light-dark(#a02c1f, #e0705f);
+  --accent: var(--accent-studio);
+  --on-accent: light-dark(#ffffff, #111213);
+  --ok: light-dark(#0f7340, #4ed08a);
+  --err: light-dark(#c0241c, #f87171);
   /* The what's-new dot, and nothing else. Deliberately more vivid than the
-     muted --ok green: it is a decorative mark rather than text, so it is tuned
+     --ok green: it is a decorative mark rather than text, so it is tuned
      to catch the eye on both surfaces instead of to a text contrast ratio. */
-  --fresh: light-dark(#4f7d2f, #8fc470);
-  /* A shadow that reads on white cannot be the one that reads on near-black:
-     the light column tints toward the text colour instead of going darker. */
-  --shadow: light-dark(0 12px 32px rgb(43 38 34 / 0.18), 0 12px 32px rgb(0 0 0 / 0.55));
-  --radius: 8px;
+  --fresh: light-dark(#2ab673, #4ed08a);
+  /* A shadow that reads on white cannot be the one that reads on near-black. */
+  --shadow: 0 2px 4px light-dark(rgb(59 59 59 / 0.06), rgb(0 0 0 / 0.42)),
+    0 8px 24px light-dark(rgb(59 59 59 / 0.12), rgb(0 0 0 / 0.36));
+  /* The resting lift of a panel or a chip: a hairline and a short blur. */
+  --lift: 0 1px 2px light-dark(rgb(59 59 59 / 0.09), rgb(0 0 0 / 0.34)),
+    0 0 0 1px light-dark(rgb(59 59 59 / 0.05), rgb(255 255 255 / 0.04));
+  --font-sans: "Overused Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* A pixel mono, for the second line of a hero heading and nothing else. */
+  --font-display: "Departure Mono", var(--font-mono);
+  --radius: 10px;
   --gutter: 1rem;
   --topbar-h: 3.25rem;
+  --sidebar-w: 264px;
 }
 
 /* An explicit choice, set on <html> before first paint by the inline script
@@ -110,6 +156,29 @@
  */
 
 /*
+ * Paper. Warm off-white under warm near-black, a sepia accent that does not
+ * compete with the code beside it, and the three surface depths held close
+ * together so the chrome stays behind the prose. It was the default until
+ * Studio; its dark column is the same paper after dark.
+ */
+:root[data-palette="paper"] {
+  --bg: light-dark(#faf7f2, #1a1613);
+  --surface: light-dark(#f2ece2, #241f1a);
+  --raised: light-dark(#e8e0d3, #302921);
+  --sunken: light-dark(#f5efe6, #14110e);
+  --border: light-dark(#ddd3c4, #3d342a);
+  --text: light-dark(#2b2622, #ede4d8);
+  --muted: light-dark(#6b6055, #a89a89);
+  --on-accent: light-dark(#faf7f2, #1a1613);
+  --ok: light-dark(#3f6b2a, #7fb069);
+  --err: light-dark(#a02c1f, #e0705f);
+  --fresh: light-dark(#4f7d2f, #8fc470);
+  --shadow: light-dark(0 12px 32px rgb(43 38 34 / 0.18), 0 12px 32px rgb(0 0 0 / 0.55));
+  --panel: var(--bg);
+  --accent: var(--accent-paper);
+}
+
+/*
  * Nord. Polar Night under Snow Storm, Frost as the accent.
  *
  * Two values could not be carried across from the published palette, and both
@@ -132,6 +201,7 @@
   --text: light-dark(#2e3440, #eceff4);
   --muted: light-dark(#4c566a, #aeb8ca);
   --accent: var(--accent-nord);
+  --panel: var(--bg);
   --on-accent: light-dark(#ffffff, #2e3440);
   --ok: light-dark(#3d6b2e, #a3be8c);
   --err: light-dark(#a3232f, #e0919a);
@@ -161,6 +231,7 @@
   --text: light-dark(#1f2328, #e6edf3);
   --muted: light-dark(#59636e, #8b949e);
   --accent: var(--accent-zig);
+  --panel: var(--surface);
   --on-accent: light-dark(#ffffff, #1a1200);
   --ok: light-dark(#1a7f37, #3fb950);
   --err: light-dark(#cf222e, #f85149);
@@ -227,7 +298,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 16px/1.65 var(--font-sans);
   /* Keep the status bar at the viewport bottom on short pages. `dvh` so
      mobile browser chrome sliding away doesn't leave a gap. */
   min-height: 100dvh;
@@ -240,7 +311,7 @@ body {
 
 code,
 pre {
-  font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 0.8125rem;
 }
 
@@ -1773,6 +1844,10 @@ main a.riddle-play {
   background: var(--accent-nord);
 }
 
+.palette-dot[data-palette-dot="studio"] {
+  background: var(--accent-studio);
+}
+
 .palette-dot[data-palette-dot="paper"] {
   background: var(--accent-paper);
 }
@@ -2411,4 +2486,458 @@ zig-playground pre.astro-code,
   margin-top: 0.5rem;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+/* ---------- studio layout ----------
+ *
+ * The layout and type that go with the Studio palette, kept in one block at
+ * the foot of the file so the redesign reads as one change. It comes after
+ * every breakpoint above on purpose: where it restates a rule, it wins at every
+ * width, and its own breakpoints sit at the bottom of the block.
+ *
+ * The rules, in short:
+ *   - Grotesk for the page, Plex Mono for small uppercase labels and counts.
+ *   - White panels on a grey page, lifted by a soft shadow instead of a border.
+ *   - A full-height sidebar flush to the left edge, sections numbered 01, 02.
+ *   - Section indexes as a numbered card grid inside one panel.
+ * Chapter prose stays at 16px. Only the chrome around it is smaller.
+ */
+
+/* Overused Grotesk draws a narrow space: "but fully" at 11px read as one
+   word. A little extra between words fixes the small text and makes long
+   prose easier to read. Code keeps the mono face's own spacing. */
+body {
+  word-spacing: 0.06em;
+}
+
+code,
+pre {
+  word-spacing: normal;
+}
+
+/* A label: the mono face, small, uppercase, a little open. */
+.nav-track,
+.chapter-meta,
+.section-lede,
+.pager-dir,
+.section-group {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.chapter-meta {
+  text-transform: none;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+}
+
+/* --- topbar --- */
+
+.topbar {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+}
+
+.brand {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.search,
+.theme-toggle {
+  background: var(--surface);
+  border-color: transparent;
+  box-shadow: var(--lift);
+}
+
+.search:focus-within {
+  border-color: var(--border);
+}
+
+.version {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+}
+
+.verified {
+  word-spacing: 0.18em;
+}
+
+.unofficial {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+/* --- sidebar --- */
+
+.sidebar {
+  counter-reset: section;
+  padding-inline: 0.75rem;
+}
+
+.nav-toggle:checked ~ .shell .sidebar {
+  background: var(--panel);
+  padding-inline: 0.75rem;
+}
+
+.nav-track {
+  margin: 1.5rem 0 0.35rem;
+  padding: 0 0.6rem;
+  color: var(--muted);
+}
+
+.nav-track:first-child {
+  margin-top: 0.25rem;
+}
+
+.nav-group + .nav-group {
+  border-top: 0;
+}
+
+.nav-group {
+  counter-increment: section;
+}
+
+.nav-group > summary {
+  gap: 0.65rem;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The number takes the marker's place, and the chevron moves to the far end. */
+.nav-group > summary::before {
+  content: counter(section, decimal-leading-zero);
+  width: 1.1rem;
+  height: auto;
+  border: 0;
+  transform: none;
+  transition: none;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.nav-group[open] > summary::before {
+  transform: none;
+}
+
+.nav-group > summary::after {
+  content: "";
+  flex: none;
+  margin-left: auto;
+  margin-right: 0.2rem;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.nav-group[open] > summary::after {
+  transform: rotate(45deg);
+}
+
+.nav-group > summary:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+/* Chapters hang off a thin rule under their section, in line with its name. */
+.nav-group > ul {
+  margin: 0.1rem 0 0.4rem 1.35rem;
+  padding: 0 0 0 0.45rem;
+  border-left: 1px solid var(--border);
+}
+
+.nav-overview {
+  font-style: normal;
+}
+
+.nav-subgroup > summary {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+}
+
+.sidebar a {
+  font-size: 0.8125rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.sidebar a:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+/* The grey fill is the Studio look; the inset bar stays from the rule above,
+   because it is the mark that makes the current chapter easy to find after a
+   search drops the reader into a long list. */
+.sidebar a[aria-current="page"] {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.nav-aside,
+.nav-refs {
+  margin-inline: 0.6rem;
+}
+
+/* --- headings and prose --- */
+
+main h1 {
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+/* The second line of a hero heading, in the pixel mono. It is part of the
+   <h1>, so the heading still reads as one sentence to a screen reader and to
+   a search engine. Used on the two pages that introduce the site: / and
+   /learn/. */
+.h1-display {
+  display: block;
+  margin-top: 0.12em;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 0.92em;
+  letter-spacing: -0.02em;
+  word-spacing: -0.15em;
+}
+
+main :is(h2, h3) {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+main :not(pre) > code {
+  background: var(--raised);
+  border-color: transparent;
+  border-radius: 5px;
+}
+
+.breadcrumbs ol {
+  font-size: 0.8125rem;
+}
+
+/* --- panels: section index, takeaways, pager, playground --- */
+
+.takeaways {
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+
+/* One panel holding a grid of numbered cards. The whole card is the link: the
+   anchor's ::after covers it, so the number and description are inside the
+   target without wrapping block content in an <a>. */
+.section-index {
+  counter-reset: card;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+
+.section-index li {
+  counter-increment: card;
+  position: relative;
+  padding: 0.8rem 2.2rem 0.85rem 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--text) 5%, transparent);
+  border-radius: 10px;
+  /* The page colour, one step below the panel it sits in. */
+  background: var(--bg);
+  /* No transition on background-color: a palette or mode switch would fade
+     the card through the old colour, and the contrast pass, which switches
+     all eight looks on one page load, would measure it halfway. */
+  transition: box-shadow 0.15s ease;
+}
+
+.section-index li::before {
+  content: counter(card, decimal-leading-zero);
+  position: absolute;
+  left: 0.9rem;
+  top: 0.95rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.section-index li::after {
+  content: "→";
+  position: absolute;
+  right: 0.85rem;
+  top: 0.75rem;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.section-index li:hover {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.section-index li:hover::after {
+  transform: translateX(2px);
+  color: var(--text);
+}
+
+.section-index li:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.section-index a {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.section-index a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.section-index a:hover {
+  text-decoration: none;
+}
+
+.section-index a:focus-visible {
+  outline: none;
+}
+
+.section-index span {
+  margin-top: 0.3rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.section-index .nav-tag {
+  display: inline-block;
+  margin: 0.3rem 0 0;
+}
+
+.section-group {
+  margin-top: 2.25rem;
+}
+
+.section-lede {
+  margin-top: 1.75rem;
+}
+
+.pager-link {
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  transition: box-shadow 0.15s ease;
+}
+
+.pager-link:hover {
+  box-shadow: var(--shadow);
+}
+
+.pager-title {
+  color: var(--text);
+}
+
+.pager {
+  border-top: 0;
+}
+
+.pg-toolbar {
+  background: var(--panel);
+}
+
+.pg-toolbar button {
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  border-color: transparent;
+}
+
+.pg-toolbar .pg-run {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.statusbar {
+  background: transparent;
+}
+
+@media (min-width: 560px) {
+  zig-playground,
+  .pg-static {
+    border-color: color-mix(in srgb, var(--text) 8%, transparent);
+    border-radius: 12px;
+    box-shadow: var(--lift);
+  }
+
+  .section-index {
+    padding: 1rem;
+  }
+}
+
+/* The sidebar is a column of its own, flush to the left edge and as tall as
+   the window, on a background one step off the page. The shell paints that
+   column, so its colour and its right rule run the full height of a long
+   chapter even though the sticky sidebar itself is one screen tall. */
+@media (min-width: 860px) {
+  .shell {
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    gap: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(
+        to right,
+        var(--panel) calc(var(--sidebar-w) - 1px),
+        var(--border) calc(var(--sidebar-w) - 1px) var(--sidebar-w),
+        transparent var(--sidebar-w)
+      )
+      no-repeat;
+  }
+
+  .sidebar,
+  .nav-toggle:checked ~ .shell .sidebar {
+    top: var(--topbar-h);
+    height: calc(100dvh - var(--topbar-h));
+    max-height: none;
+    padding: 1.25rem 0.75rem 2rem;
+  }
+
+  .nav-group > summary {
+    min-height: 2.1rem;
+    margin-top: 0.1rem;
+  }
+
+  main {
+    width: 100%;
+    max-width: 58rem;
+    margin-inline: auto;
+    padding: 2.75rem clamp(1.5rem, 4vw, 3.5rem) 3rem;
+  }
+
+  .rail-toggle:checked ~ .shell {
+    background: none;
+  }
+
+  .rail-toggle:checked ~ .shell main {
+    max-width: 58rem;
+  }
 }

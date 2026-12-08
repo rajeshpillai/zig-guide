@@ -4,11 +4,11 @@
  * Two attributes on <html> decide what a reader sees, and they are
  * independent. `data-theme` narrows `color-scheme` and so picks a column out
  * of every `light-dark()` pair; `data-palette` picks which set of pairs is in
- * force. Neither one reaches into the other, which is why three palettes give
- * six looks and why no palette can be reached in one mode only.
+ * force. Neither one reaches into the other, which is why four palettes give
+ * eight looks and why no palette can be reached in one mode only.
  *
  * The default is the absence of the attribute rather than a value of it, the
- * same as the theme: an untouched page is Paper in its light column, and
+ * same as the theme: an untouched page is Studio in its light column, and
  * `data-palette` exists on <html> only once someone has chosen otherwise. That is what leaves the inline script in
  * `Base.astro` with almost nothing to do before first paint.
  *
@@ -21,7 +21,7 @@
 const KEY = "palette";
 
 /** Every name a block in `global.css` actually defines. */
-const PALETTES = ["paper", "zig", "nord"] as const;
+const PALETTES = ["studio", "paper", "zig", "nord"] as const;
 type Palette = (typeof PALETTES)[number];
 
 const isPalette = (v: unknown): v is Palette =>
@@ -36,7 +36,7 @@ const buttons = [
 /** What the reader is actually looking at. No attribute means the default. */
 function current(): Palette {
   const set = root.dataset.palette;
-  return isPalette(set) ? set : "paper";
+  return isPalette(set) ? set : "studio";
 }
 
 /**
@@ -62,9 +62,9 @@ if (row && buttons.length) {
       if (!isPalette(id)) return;
 
       // The default is written as the attribute's absence, not as the string
-      // "paper". Setting it would style identically today and become a lie the
+      // "studio". Setting it would style identically today and become a lie the
       // moment the base tokens are the thing that changes.
-      if (id === "paper") delete root.dataset.palette;
+      if (id === "studio") delete root.dataset.palette;
       else root.dataset.palette = id;
 
       try {

@@ -928,7 +928,7 @@ const THEME_PAGES = [
  * runs. Reloading per combination would have turned 8 loads into 24 to learn
  * the same thing.
  */
-const PALETTES = ["paper", "zig", "nord"];
+const PALETTES = ["studio", "paper", "zig", "nord"];
 
 let contrastChecks = 0;
 for (const href of THEME_PAGES) {
@@ -937,10 +937,10 @@ for (const href of THEME_PAGES) {
   for (const theme of ["light", "dark"]) {
     await page.evaluate(({ t, p }) => {
       document.documentElement.dataset.theme = t;
-      // "paper" is the absence of the attribute, exactly as the picker writes
+      // "studio" is the absence of the attribute, exactly as the picker writes
       // it, so this measures the default state rather than a value no block
       // in the stylesheet defines.
-      if (p === "paper") delete document.documentElement.dataset.palette;
+      if (p === "studio") delete document.documentElement.dataset.palette;
       else document.documentElement.dataset.palette = p;
       // The festive footer row, when this build carries one. Its colours do
       // not depend on the date, so it is revealed and measured pressed here
@@ -1163,11 +1163,11 @@ let pickerChecks = 0;
   });
   pickerChecks++;
   if (!wired.revealed) failures.push("palette picker: never revealed by its script");
-  if (wired.count !== 3) failures.push(`palette picker: ${wired.count} swatches, expected 3`);
+  if (wired.count !== 4) failures.push(`palette picker: ${wired.count} swatches, expected 4`);
   if (wired.pressed !== 1) failures.push(`palette picker: ${wired.pressed} pressed, expected 1`);
   if (wired.attr !== null) failures.push(`palette picker: default wrote data-palette="${wired.attr}"`);
 
-  for (const id of ["nord", "zig", "paper"]) {
+  for (const id of ["nord", "zig", "paper", "studio"]) {
     await page.click(`[data-palette-set="${id}"]`);
     const after = await page.evaluate((chosen) => {
       const button = document.querySelector(`[data-palette-set="${chosen}"]`);
@@ -1182,7 +1182,7 @@ let pickerChecks = 0;
 
     // Paper is the default and so is written as no attribute at all, which is
     // what makes it survive a later change to the base tokens.
-    const want = id === "paper" ? null : id;
+    const want = id === "studio" ? null : id;
     pickerChecks++;
     if (after.attr !== want) {
       failures.push(`palette picker: clicking ${id} left data-palette=${after.attr}`);

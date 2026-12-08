@@ -160,11 +160,11 @@ const openSlug =
         // The palette is the second axis and is restored the same way and in
         // the same breath, because a page that painted the right mode and the
         // wrong palette would flash just as badly as one that painted neither.
-        // "paper" is the absence of the attribute rather than a value of it,
+        // "studio" is the absence of the attribute rather than a value of it,
         // so the default palette costs no write and no read can revive a name
         // that no block in the stylesheet defines.
         const palette = localStorage.getItem("palette");
-        if (palette === "zig" || palette === "nord") {
+        if (palette === "paper" || palette === "zig" || palette === "nord") {
           document.documentElement.dataset.palette = palette;
         }
       } catch {
@@ -207,6 +207,15 @@ const openSlug =
 
     {/* The .ico is listed too because browsers that ignore SVG icons, and
         crawlers that skip <link> entirely, ask for /favicon.ico regardless. */}
+    {/* The UI face is on every page, so it is fetched before the stylesheet
+        asks for it. The mono labels are small and late; they can wait. */}
+    <link
+      rel="preload"
+      href={`${base}fonts/overused-grotesk-latin.woff2`}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="icon" href={`${base}favicon.ico`} sizes="48x48" />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
@@ -640,6 +649,7 @@ const openSlug =
         <span class="palette-label">Palette</span>
         {
           [
+            ["studio", "Studio"],
             ["paper", "Paper"],
             ["zig", "Zig"],
             ["nord", "Nord"],
