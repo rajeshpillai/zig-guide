@@ -3,10 +3,10 @@
 
 const std = @import("std");
 
-/// Adler-style: two sums, one of the bytes and one of the sums. Thus the
-/// order of the bytes is important. The function is hand-written because this
-/// track builds the parts that it uses. The necessary property is easy to
-/// state: if you change a byte, the number changes.
+/// Adler-style: two sums, one of the bytes and one of the sums. So the order
+/// of the bytes changes the result. This track writes the parts that it uses,
+/// so this file holds a hand-written checksum. The one rule that it keeps:
+/// if you change a byte, the number changes.
 fn checksum(bytes: []const u8) u32 {
     var a: u32 = 1;
     var b: u32 = 0;
@@ -17,10 +17,10 @@ fn checksum(bytes: []const u8) u32 {
     return (b << 16) | a;
 }
 
-/// `<checksum>|<op>|<key>|<value>\n`. The checksum is first, so that a reader
-/// can read it before the data that it describes. The newline marks the end
-/// of a record. Thus a write that stopped in the middle leaves a last line
-/// without a newline.
+/// `<checksum>|<op>|<key>|<value>\n`. The checksum comes first, so a reader
+/// gets it before the data that it checks. The newline marks the end of a
+/// record. So a write that stopped halfway leaves a last line with no
+/// newline.
 pub fn append(wal: *std.Io.Writer, op: []const u8, key: []const u8, value: []const u8) !void {
     var body: [256]u8 = undefined;
     const payload = try std.mem.print(&body, "{s}|{s}|{s}", .{ op, key, value });
@@ -66,22 +66,22 @@ pub const Store = struct {
 
 pub const Recovery = struct { store: Store, applied: usize, discarded: usize };
 
-/// Build the store again from a replay of the log. Stop at the first record
-/// that fails verification. Do not skip the record and continue, because a
-/// log is a sequence. A record after a broken record can depend on it.
+/// Build the store again from a replay of the log. Stop at the first bad
+/// record. Do not skip it and go on, because a log is a list of changes in
+/// order. A later record can depend on the bad one.
 pub fn replay(wal: []const u8) Recovery {
     var store: Store = .{};
     var applied: usize = 0;
     var offset: usize = 0;
-    // The end of the part of the log that is known good. The value moves
-    // only after the program verifies *and* applies a record. Thus a record
-    // that fails its checksum counts as discarded, and is not silently used.
+    // Where the good part of the log ends. It moves forward only after the
+    // program checks a record *and* applies it. So a record that fails its
+    // checksum counts as discarded. The program never uses it quietly.
     var good: usize = 0;
 
     while (offset < wal.len) {
-        // No newline means that the process stopped during a write. All the
-        // data before the partial record is intact. The replay ignores the
-        // partial record, as if the program never wrote it.
+        // No newline: the process stopped in the middle of a write. All the
+        // data before this record is good. The replay drops this record, as
+        // if the program never wrote it.
         const end = std.mem.findScalarPos(u8, wal, offset, '\n') orelse break;
         const line = wal[offset..end];
         offset = end + 1;
@@ -135,17 +135,17 @@ pub fn main(init: std.process.Init) !void {
     try out.print("the log:\n{s}\n", .{full});
     try report(out, "clean shutdown", full);
 
-    // The power fails during the last write. The bytes that got to the disk
-    // are a line with no newline at the end.
+    // The power fails during the last write. The bytes that reached the
+    // disk are a line with no newline at the end.
     const torn = full[0 .. full.len - 8];
     try report(out, "crash during the last write", torn);
 
-    // A byte changes in the middle of the log. The newline framing cannot
-    // see this change, but the checksum can see it.
+    // A byte changes in the middle of the log. The newline cannot show this
+    // change. The checksum can.
     var damaged: [1024]u8 = undefined;
     @memcpy(damaged[0..full.len], full);
     // Inside the second record. The third and fourth records are still
-    // readable, but the replay refuses them.
+    // readable, but the replay does not use them.
     damaged[30] = 'X';
     try report(out, "a byte corrupted in the second record", damaged[0..full.len]);
 
