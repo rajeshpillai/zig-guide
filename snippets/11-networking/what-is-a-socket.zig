@@ -37,7 +37,7 @@ pub fn main(init: std.process.Init) !void {
     try out.writeAll("connected. two handles now refer to one conversation.\n\n");
 
     // After this point, the code does not use sockets. The reader and
-    // writer interfaces that a file uses move the bytes. Thus the next
+    // writer interfaces that a file uses move the bytes. So the next
     // protocol chapters can run without a network.
     var write_buf: [64]u8 = undefined;
     var writer = client.writer(io, &write_buf);

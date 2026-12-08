@@ -84,7 +84,7 @@ pub fn main(init: std.process.Init) !void {
 
     // 3. The same half of a message, but this call requires the delimiter.
     //    `takeDelimiterInclusive` returns the byte as a part of the slice.
-    //    Thus it cannot invent a delimiter. The end of the stream without
+    //    So it cannot invent a delimiter. The end of the stream without
     //    the delimiter is `EndOfStream`, and you discard the bytes.
     {
         const thread = try std.Thread.spawn(.{}, sendPartialThenClose, .{ address, io });

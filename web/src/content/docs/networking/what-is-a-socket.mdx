@@ -8,7 +8,7 @@ order: 10
 import Playground from "../../../components/Playground.astro";
 
 A socket is a [file descriptor](/learn/os/file-descriptors/) with an address.
-That is almost the full definition. When two sockets have a connection, all the
+That is almost the whole definition. When two sockets have a connection, all the
 work uses the reader and writer interface from [Readers and
 Writers](/learn/standard-library/readers-and-writers/). A file uses the same
 interface.
@@ -21,27 +21,27 @@ interface.
 
 ## An address is data
 
-`IpAddress.parse` does not use the network. It opens nothing and sends
-nothing. It fails only if the text is not an address. No network action
-occurs until you call `listen`, `bind` or `connect`.
+`IpAddress.parse` does not use the network. It opens nothing and sends nothing.
+It fails only if the text is not an address. No network action happens until you
+call `listen`, `bind` or `connect`.
 
 ```zig
 const wanted = try std.Io.net.IpAddress.parse("127.0.0.1", 0);
 ```
 
-## Port 0 tells the kernel to select a port
+## Port 0 tells the kernel to pick a port
 
-If you ask for port 0, the kernel gives the socket a free port when it binds
-the socket. The socket records the port in `server.socket.address`.
+If you ask for port 0, the kernel gives the socket a free port when it binds the
+socket. The socket records the port in `server.socket.address`.
 
-A test that uses a fixed port such as 8080 can fail in three conditions:
+A test that uses a fixed port such as 8080 can fail in three cases:
 
 - Two copies of the test run at the same time.
-- The server from the last run is still active.
+- The server from the last run is still running.
 - A different program on the computer already uses port 8080.
 
-Each snippet in this section binds port 0 and reads the port that it gets.
-Thus all of the snippets can run on the same CI computer at the same time.
+Each snippet in this section binds port 0 and reads the port that it gets. So
+all of the snippets can run on the same CI computer at the same time.
 
 ## Stream or datagram
 
@@ -49,12 +49,11 @@ Thus all of the snippets can run on the same CI computer at the same time.
 var client = try bound.connect(io, .{ .mode = .stream });
 ```
 
-`.stream` is TCP. TCP keeps the bytes in order, is reliable, and uses a
-connection. `.dgram` is UDP,
-and UDP has none of these three properties.
-[UDP Datagrams](/learn/networking/udp-message/), at the end of this section,
-gives more information about UDP. You select the mode one time, on the socket.
-Each difference between the two protocols comes from that mode.
+`.stream` is TCP. TCP keeps the bytes in order, does not lose them, and uses a
+connection. `.dgram` is UDP, and UDP gives none of these three. [UDP
+Datagrams](/learn/networking/udp-message/), at the end of this section, covers
+UDP. You pick the mode once, on the socket. Every difference between the two
+protocols follows from that mode.
 
 ## After the connection, the code does not use sockets
 
@@ -64,20 +63,19 @@ try writer.interface.writeAll("ping\n");
 try writer.interface.flush();
 ```
 
-When the connection exists, no part of the code is specific to networks.
-Thus five of the chapters between this chapter and the UDP chapter run in your
-browser, without sockets. A protocol parser that uses `std.Io.Reader` works
-on a socket, on a file and on a byte array in a test. You write the parser
-one time only.
+Once the connection exists, no part of the code is special to networks. So five
+of the chapters between this chapter and the UDP chapter run in your browser,
+without sockets. A protocol parser that uses `std.Io.Reader` works on a socket,
+on a file and on a byte array in a test. You write the parser once.
 
 ## You must close each socket
 
 Each socket is a file descriptor, and each process has a limit on file
-descriptors. If a server does not close one socket for each connection, the
-server cannot accept new connections when it reaches that limit. This occurs a long time before the server has no
-more memory. The symptom is an error from `accept`, and the error does not
-tell you about the leak. Put a `defer` immediately after the line that makes
-the socket. Then the program always closes the socket.
+descriptors. If a server forgets to close a socket for each connection, it
+cannot accept new connections when it reaches that limit. That happens long
+before the server runs out of memory. The symptom is an error from `accept`, and
+the error says nothing about the leak. Put a `defer` right after the line that
+makes the socket. Then the program always closes it.
 
 Next: [A TCP Round Trip](/learn/networking/tcp-echo/). That chapter adds an
 accept loop to this program.

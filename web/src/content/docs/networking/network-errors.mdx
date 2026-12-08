@@ -7,10 +7,9 @@ order: 80
 
 import Playground from "../../../components/Playground.astro";
 
-On a network, failure is normal. A client can stop in the middle of a
-request, and a computer can stop. Also, each connection ends when it
-succeeds. These events will occur. The important question is if your code can
-see the difference between them.
+On a network, failure is normal. A client can stop in the middle of a request,
+and a computer can stop. Every connection also ends when it succeeds. All of
+these will happen. The question is whether your code can tell them apart.
 
 <Playground
   name="11-networking.network-errors"
@@ -25,8 +24,8 @@ clean close:  read "complete", then EndOfStream (expected: the client is done)
 ```
 
 `EndOfStream` after a complete message is the normal end of a successful
-conversation. If you make it a failure, you log an error for each client that
-operates correctly. Then the log has no value.
+conversation. If you treat it as a failure, you log an error for every client
+that behaves correctly. Then the log is useless.
 
 ## The truncated message
 
@@ -34,9 +33,9 @@ operates correctly. Then the log has no value.
 truncated:    Exclusive returned "truncat" and no error
 ```
 
-The client sent `"truncat"` and then stopped. The client did not send a
-newline. But `takeDelimiterExclusive` returned the bytes as a message, with
-success. The result has no error and no flag to check.
+The client sent `"truncat"` and then stopped, with no newline. But
+`takeDelimiterExclusive` returned the bytes as a message, as a success. There is
+no error and no flag to check.
 
 This is not a bug in the standard library. The documentation says:
 
@@ -44,26 +43,25 @@ This is not a bug in the standard library. The documentation says:
 > in a length 0 return value, in which case `error.EndOfStream` is returned
 > instead.
 
-That behaviour is correct for a text file, because the last line of a text
-file often has no newline at the end. The behaviour is wrong for a socket. On
-a socket, the absence of the delimiter is the only sign that the sender did not
-complete the message. If your protocol does an action on the data that it
-reads, this default does an action on half of a request.
+That behaviour is right for a text file, because the last line of a text file
+often has no newline. It is wrong for a socket. On a socket, the lack of a
+delimiter is the only sign that the sender did not finish the message. If your
+protocol acts on what it reads, this default acts on half a request.
 
-## The call that does not invent a delimiter
+## The call that does not make up a delimiter
 
 ```
 truncated:    Inclusive returned EndOfStream, so the 7 buffered bytes get discarded
 ```
 
-`takeDelimiterInclusive` returns the delimiter as a part of the slice. Thus
-the function cannot invent a delimiter. If there is no delimiter, the result
-is `EndOfStream`, and you discard the fragment.
+`takeDelimiterInclusive` returns the delimiter as part of the slice. So it
+cannot make one up. If there is no delimiter, the result is `EndOfStream`, and
+you throw the fragment away.
 
 The rule is short: **on a stream that can carry a partial message, use
 `takeDelimiterInclusive`, and remove the delimiter in your code.** Use
-`takeDelimiterExclusive` only when a truncated last record is acceptable. On
-a socket, a truncated record is almost never acceptable.
+`takeDelimiterExclusive` only when a cut-off last record is fine. On a socket,
+it almost never is.
 
 ## Refused
 
@@ -71,10 +69,10 @@ a socket, a truncated record is almost never acceptable.
 refused:      ConnectionRefused
 ```
 
-No program listened on the port. Thus the kernel on the other computer sent
-the answer, and the connect failed immediately. This is the good case. In the
-bad case, the host does not answer. Then the connect waits until a timeout
-that you did not set. The default timeout is some minutes long.
+No program listened on the port. So the kernel on the other computer answered,
+and the connect failed at once. This is the good case. In the bad case, the host
+does not answer at all. Then the connect waits for a timeout that you did not
+set, and the default timeout is minutes long.
 
 ## What to do for each error
 
@@ -86,5 +84,5 @@ that you did not set. The default timeout is some minutes long.
 | `ConnectionResetByPeer` | The peer closed abruptly, or crashed | Same as a partial message |
 | `BrokenPipe` on write | The peer is gone, and you still write | Stop, close, do not try the write again |
 
-A loopback test does not cause the last two errors. For this reason, the last
-two errors are in the table and not in the snippet.
+A loopback test does not cause the last two errors. That is why they are in the
+table and not in the snippet.

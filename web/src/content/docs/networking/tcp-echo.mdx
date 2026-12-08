@@ -7,33 +7,31 @@ order: 20
 
 import Playground from "../../../components/Playground.astro";
 
-In current Zig, a TCP server uses three calls:
-`std.Io.net.IpAddress.parse`, then `address.listen(io, .{})`, then
-`server.accept(io)`. A TCP client uses `addr.connect(io, .{ .mode = .stream })`.
-The reader of a connected stream is the same `std.Io.Reader` that you use for
-files.
+In current Zig, a TCP server uses three calls: `std.Io.net.IpAddress.parse`,
+then `address.listen(io, .{})`, then `server.accept(io)`. A TCP client uses
+`addr.connect(io, .{ .mode = .stream })`. The reader of a connected stream is
+the same `std.Io.Reader` that you use for files.
 
 ## The problem
 
-You want a TCP server and a client that talks to the server, in Zig, with the
-current API. Old tutorials cause many problems on this topic. The network
-code moved from `std.net` to `std.Io.net`, and each operation now takes the
-`Io` instance. If you copy code from a guide of last year, the compiler
-rejects the code.
+You want a TCP server, and a client that talks to it, in Zig, with the current
+API. Old tutorials cause many problems here. The network code moved from
+`std.net` to `std.Io.net`, and each operation now takes the `Io` instance. If
+you copy code from last year's guide, the compiler rejects it.
 
-The recipe runs the two halves in one process. You can use the same method
-for an integration test of any protocol code.
+The recipe runs both halves in one process. You can use the same method for an
+integration test of any protocol code.
 
 ## The plan
 
-1. Parse `127.0.0.1` with **port 0**, and call `listen`. Port 0 tells the OS
-   to select a free ephemeral port. `server.socket.address` holds the port
-   that the OS selected. Thus no code uses a fixed port that another program
-   can already use.
-2. Start a thread for the server half. The thread calls `accept`, reads a
-   line and sends a reply.
-3. In the main thread, `connect` to the recorded address. Send a line and
-   read the reply.
+1. Parse `127.0.0.1` with **port 0**, and call `listen`. Port 0 tells the OS to
+   pick a free, short-lived port. `server.socket.address`
+holds the port that the OS picked. So no code uses a fixed port that another
+program may already hold.
+2. Start a thread for the server half. The thread calls `accept`, reads a line
+   and sends a reply.
+3. In the main thread, `connect` to the recorded address. Send a line and read
+   the reply.
 4. Join the thread. CI runs exactly this program and compares the output.
 
 <Playground
@@ -55,32 +53,32 @@ this table:
 | `std.net.tcpConnectToAddress(addr)` | `addr.connect(io, .{ .mode = .stream })` |
 | `stream.reader()` / `.writer()` | `stream.reader(io, &buf)` / `.writer(io, &buf)`, then `.interface` |
 
-All rows follow one rule. Each operation that can block uses the `io` parameter,
-and you must supply the buffers.
+Every row follows one rule. Each operation that can block takes the `io`
+parameter, and you supply the buffers.
 
 ## One interface for sockets and files
 
-`stream.reader(io, &buf).interface` is the same `std.Io.Reader` that you use
-for files and stdin. Thus `takeDelimiterExclusive('\n')` reads a line from a
-socket in the same way as from a file. Protocol code that uses the interface
-does not know that a socket is below it. For this reason, you can test the
-protocol code with `std.Io.Reader.fixed` in unit tests.
+`stream.reader(io, &buf).interface` is the same `std.Io.Reader` that you use for
+files and stdin. So `takeDelimiterExclusive('\n')` reads a line from a socket in
+the same way as from a file. Protocol code that uses the interface does not know
+that a socket is behind it. That is why you can test it with
+`std.Io.Reader.fixed` in unit tests.
 
 ## Why a thread
 
-`accept` blocks until a client connects, and `connect` blocks until the
-server accepts. Thus one thread cannot do the two halves together, unless it
-uses details of the connection queue in the kernel. A second thread lets each
-half run as straight-line code. On the wasm target, this code does not
-compile, because wasm has no sockets and no threads. For this reason, CI runs
-this snippet natively.
+`accept` blocks until a client connects, and `connect` blocks until the server
+accepts. So one thread cannot do both halves, unless it relies on details of the
+kernel's connection queue. A second thread lets each half run as straight-line
+code. On the wasm target, this code does not compile, because wasm has no
+sockets and no threads. That is why CI runs this snippet natively.
 
 ## Variations
 
-- **Many clients:** put the accept-and-serve body in a loop and start one
-  thread for each connection. Or give the accepted streams to a
-  [worker queue](/learn/how-to/worker-queue/).
+- **Many clients:** put the accept-and-serve body in a loop and start one thread
+  for each connection. Or give the accepted streams to a [worker
+  queue](/learn/how-to/worker-queue/).
 - **Timeouts:** `connect` takes an `Io.Timeout` in its options. Reads can use
   `receiveTimeout` at the socket level.
-- **Structured protocols:** for binary data, length-prefixed frames are better
-  than lines of text. See [the wire format recipe](/learn/how-to/binary-roundtrip/).
+- **Structured protocols:** for binary data, frames with a length in front are
+  better than lines of text. See [the wire format
+  recipe](/learn/how-to/binary-roundtrip/).

@@ -31,7 +31,7 @@ pub fn main(init: std.process.Init) !void {
     const out = &file_writer.interface;
 
     // Port 0 asks the OS for a free port. The socket records the port that
-    // it got. Thus no code here uses a fixed port that is possibly in use.
+    // it got. So no code here uses a fixed port that is possibly in use.
     const any_port = try std.Io.net.IpAddress.parse("127.0.0.1", 0);
     var server = try any_port.listen(io, .{});
     defer server.deinit(io);

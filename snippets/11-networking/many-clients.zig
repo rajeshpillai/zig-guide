@@ -4,7 +4,7 @@
 const std = @import("std");
 
 /// A connection without the transport. The handler below reads bytes and
-/// writes bytes. It does not know if the bytes came from a socket. Thus this
+/// writes bytes. It does not know if the bytes came from a socket. So this
 /// page can run in a browser that has no sockets. Chapter two puts a
 /// `std.Io.net.Server` in front of the same handler.
 const Connection = struct {
@@ -18,7 +18,7 @@ const Connection = struct {
 };
 
 /// Not `!void`, by design. A task in a Group cannot return an error to a
-/// caller. Thus a failure in a connection must become a part of the reply
+/// caller. So a failure in a connection must become a part of the reply
 /// for that connection. One bad client must not stop the server.
 fn handle(conn: *Connection, counter: *usize, mutex: *std.Io.Mutex, io: std.Io) void {
     var w: std.Io.Writer = .fixed(&conn.reply);
@@ -65,7 +65,7 @@ pub fn main(init: std.process.Init) !void {
 
     // A Group owns its tasks. The await waits for each task, and no task
     // continues after this scope. A bare `Thread.spawn` for each connection
-    // does not give you this. Thus a server with a Group can stop, and it
+    // does not give you this. So a server with a Group can stop, and it
     // does not leak connections that it forgot.
     var group: std.Io.Group = .init;
     for (&conns) |*conn| {

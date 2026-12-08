@@ -7,16 +7,16 @@ order: 70
 
 import Playground from "../../../components/Playground.astro";
 
-If a server handles one connection at a time, one slow client can stop the
-server. There are two usual solutions, and each solution has a cost:
+If a server handles one connection at a time, one slow client can stop it. There
+are two usual fixes, and each one has a cost:
 
 - One thread for each connection. Each thread costs a stack, and the server
   cannot scale past some thousands of threads.
-- A single-threaded event loop. The loop can scale, but each function that
-  you write must use callbacks.
+- An event loop on one thread. The loop can scale, but every function that you
+  write must use callbacks.
 
-Zig uses neither of these two solutions. This page runs the Zig solution in
-your browser, on a target that has no threads.
+Zig uses neither. This page runs the Zig way in your browser, on a target that
+has no threads.
 
 <Playground name="11-networking.many-clients" />
 
@@ -30,13 +30,13 @@ const Connection = struct {
 };
 ```
 
-The struct has no transport, by design. `handle` reads bytes and writes
-bytes. It does not know where the bytes came from. Thus this page runs
-without a network below it. If you put a `std.Io.net.Server` in front of the
-same function, you get [the TCP round trip](/learn/networking/tcp-echo/).
+The struct has no transport, by design. `handle` reads bytes and writes bytes.
+It does not know where the bytes came from. So this page runs with no network
+behind it. If you put a `std.Io.net.Server` in front of the same function, you
+get [the TCP round trip](/learn/networking/tcp-echo/).
 
-Write protocol code for `Reader` and `Writer`, not for a socket. Then the
-tests are fast, and the browser can run the example.
+Write protocol code against `Reader` and `Writer`, not against a socket. Then
+the tests are fast, and the browser can run the example.
 
 ## `io.async`, not `Thread.spawn`
 
@@ -48,29 +48,26 @@ for (&conns) |*conn| {
 try group.await(io);
 ```
 
-The `Io` implementation decides what "async" means. `std.Io.Threaded` runs
-the tasks on a thread pool. This page runs on the single-threaded WASI
+The `Io` implementation decides what "async" means. `std.Io.Threaded` runs the
+tasks on a thread pool. This page runs on the single-threaded WASI
 implementation, which runs the tasks inline. **The source does not change.**
-For this reason, you cannot run the [Threads](/learn/concurrency/threads/)
-page here, but you can run this page.
+That is why you cannot run the [Threads](/learn/concurrency/threads/) page here,
+but you can run this one.
 
-If you used an older version of Zig, you possibly look for the `async` and
-`await` keywords. Zig removed these keywords. `io.async` replaced them, as a
-library function and not as syntax.
-[Concurrency](/learn/concurrency/async-future-group/) shows the general
-shape.
+If you used an older Zig, you may look for the `async` and `await` keywords. Zig
+removed them. `io.async` replaced them, as a library function, not as syntax.
+[Concurrency](/learn/concurrency/async-future-group/) shows the general shape.
 
 ## A Group so nothing outlives the scope
 
-`Group` owns its tasks. When you await the group, it waits for all of its
-tasks. When you cancel the group, it cancels all of its tasks. Thus a
-connection handler cannot continue after the end of the server that started
-it. A bare `Thread.spawn` for each connection does not give you this
-guarantee. To stop the server cleanly, you must then record each thread that
-you started.
+`Group` owns its tasks. When you await the group, it waits for all of its tasks.
+When you cancel the group, it cancels all of its tasks. So a connection handler
+cannot outlive the server that started it. A bare `Thread.spawn` per connection
+does not give you that promise. To stop the server cleanly, you must then keep a
+record of every thread that you started.
 
-[Cancellation](/learn/concurrency/cancellation/) shows what a
-handler sees when you cancel its group.
+[Cancellation](/learn/concurrency/cancellation/) shows what a handler sees when
+you cancel its group.
 
 ## A handler cannot return an error
 
@@ -78,12 +75,11 @@ handler sees when you cancel its group.
 fn handle(conn: *Connection, counter: *usize, mutex: *std.Io.Mutex, io: std.Io) void {
 ```
 
-Look at the `void`. There is no caller that can receive an error, because
-the caller continued to the next connection. Thus a failure in a connection
-must become a part of the reply for that connection. The [text protocol
-chapter](/learn/networking/text-protocols/) came to the same result from the
-other direction. If one client sends bad data, no other client must see an
-effect.
+Look at the `void`. No caller is there to receive an error, because the caller
+went on to the next connection. So a failure in a connection must become part of
+that connection's reply. The [text protocol
+chapter](/learn/networking/text-protocols/) reached the same rule from the other
+side. If one client sends bad data, no other client may notice.
 
 ## Shared state still needs a lock
 
@@ -93,23 +89,21 @@ defer mutex.unlock(io);
 counter.* += 1;
 ```
 
-This page uses the single-threaded implementation, and that implementation
-works without the mutex. Do not trust that result. Some code is correct only
-with the implementation that you used for the tests. That code has a data
-race, and the race can occur after you deploy the code. The cause is that the
-`Io` in production is the threaded implementation.
+This page uses the single-threaded implementation, and that one works without
+the mutex. Do not trust that result. Code that is correct only with the
+implementation that you tested with has a data race. The race shows after you
+deploy, because the `Io` in production is the threaded one.
 
-`lock` takes the `io` and returns an error. The function can block, thus a
-cancel can stop it.
+`lock` takes the `io` and returns an error. It can block, so a cancel can stop
+it.
 
 ## Why the replies print in order
 
-The tasks completed in the order that the implementation selected. The loop
-that prints the replies runs after the tasks, and it uses the order of the
-connections. Thus the output is the same with each implementation. If the
-handlers printed the replies, the lines would have a different order on a
-threaded `Io`.
+The tasks finished in whatever order the implementation chose. The loop that
+prints the replies runs after the tasks, in the order of the connections. So the
+output is the same with every implementation. If the handlers printed the
+replies, the lines would have a different order on a threaded `Io`.
 
-The `COUNT` values are the exception. They show the order in which the tasks
-got the mutex. If you run this program natively, the values can have a
+The `COUNT` values are the exception. They show the order in which the tasks got
+the mutex. If you run this program natively, these values can come out in a
 different order.
