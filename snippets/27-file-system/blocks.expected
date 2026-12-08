@@ -1,0 +1,17 @@
+1. format: 64 blocks of 256 bytes, 16 inodes
+  Sbitt...........................................................
+  free blocks 59, largest file 17664 bytes
+2. a file of 300 bytes
+  Sbitt11.........................................................
+  inode 1: file, 300 bytes, 1 link(s), direct 5 6 0 0 0, indirect 0
+3. a file of 2000 bytes: 8 data blocks and 1 indirect block
+  Sbitt1122222*222................................................
+  inode 2: file, 2000 bytes, 1 link(s), direct 7 8 9 10 11, indirect 12 -> 13 14 15
+  read back 2000 bytes, same: true
+4. delete file 1, then write 700 bytes to a new file
+  Sbitt1122222*2221...............................................
+  inode 1: file, 700 bytes, 1 link(s), direct 5 6 16 0 0, indirect 0
+5. writes that cannot fit
+  17665 bytes: FileTooBig
+  17664 bytes: NoSpace, 47 blocks are free
+  inode 3: file, 0 bytes, 1 link(s), direct 0 0 0 0 0, indirect 0

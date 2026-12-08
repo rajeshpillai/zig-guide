@@ -1,0 +1,30 @@
+1. a small tree, then fsck
+  Sbitt1234.......................................................
+  clean
+2. save the disk to a file, and mount the file
+  disk.img: 16384 bytes
+  /docs/plan.txt: Write the fsck chapter.
+  one bad byte in the superblock: BadImage
+3. crash: the bitmap is on the disk, the inode is not
+  block 9 is marked used
+  block 9: marked used, but no inode uses it
+  repaired: the only loss was one free block
+4. crash: the inode is on the disk, the bitmap is not
+  inode 3 uses block 7, and the bitmap says it is free
+  the program does not know, and writes a new file
+  /docs/notes.txt, 35 bytes: SECRET, then 28 zero bytes
+  block 7: inodes 3 and 5 both use it (no repair)
+5. crash: the name is gone, the link count is not
+  inode 4: in use, but no directory names it
+  block 7: inodes 3 and 5 both use it (no repair)
+   crash: a new name is there, the link count is not
+  inode 3: link count 1, but 2 names
+  inode 4: in use, but no directory names it
+  block 7: inodes 3 and 5 both use it (no repair)
+6. repair, then check again
+  inode 3: link count 1, but 2 names
+  inode 4: in use, but no directory names it
+  block 7: inodes 3 and 5 both use it (no repair)
+  again:
+  block 7: inodes 3 and 5 both use it (no repair)
+  Sbitt125........................................................

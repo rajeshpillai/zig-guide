@@ -186,6 +186,25 @@ export const SECTIONS: Record<string, SectionMeta> = {
       "A B+tree grows at the root, not at the leaves. So every leaf is at the same depth, and a lookup reads one page on each level.",
     ],
   },
+  "file-system": {
+    seoTitle: "Write a File System in Zig: Inodes, Directories and fsck",
+    description:
+      "Build an ext2-style file system over an array of blocks: bitmaps, inodes " +
+      "with direct and indirect blocks, directories and paths, an image file, and a checker.",
+    lede:
+      "A disk stores numbered blocks and knows nothing about files. These " +
+      "three chapters build the layer that turns blocks into files, in the " +
+      "style of ext2. Two bitmaps say what is free, an inode lists the blocks " +
+      "of one file, and a directory is a file of names. The last chapter saves " +
+      "the disk to an image file, stops between two writes, and checks what a " +
+      "crash leaves behind. All of it runs in this page.",
+    takeaways: [
+      "An inode holds everything about a file except its name. The name is an entry in a directory.",
+      "There is no system call that deletes a file. `unlink` removes a name, and the file goes when its last name goes.",
+      "A crash between two writes can lose space or lose data. The order of the writes decides which.",
+      "Never write a pointer to a block before the bitmap marks the block in use. Then a crash only leaks space.",
+    ],
+  },
   browser: {
     seoTitle: "Build a Browser in Zig: Parse HTML, Match CSS, Lay Out, Render",
     description:

@@ -1,0 +1,125 @@
+---
+title: Blocks and Inodes
+description: A disk is an array of numbered blocks. A file is an inode that lists some of them, and two bitmaps say which blocks and inodes are free.
+section: A File System
+order: 1
+---
+
+import Playground from "../../../components/Playground.astro";
+
+A disk knows nothing about files. It stores blocks: an array of them, all the
+same size, numbered from 0. You can read block 17, or write block 17. That is
+the whole interface.
+
+A file system turns that array into files. It must keep three things on the disk
+itself, because the disk is the only thing that survives a reboot:
+
+- Which blocks are free, and which are in use.
+- For each file, which blocks hold its bytes, and in what order.
+- Facts about the file: its size, its kind, how many names it has.
+
+This section builds a small file system in the style of ext2, the classic Linux
+file system. The [Working with Files](/learn/files/open-read-close/) section
+uses the file system of your machine. This section builds one.
+
+## The layout
+
+The disk here has 64 blocks of 256 bytes: 16 KiB. Each block has one job:
+
+| Block | Holds |
+| --- | --- |
+| 0 | The **superblock**: a magic number and the sizes of everything else. |
+| 1 | The **block bitmap**: one bit for each block, 1 if the block is in use. |
+| 2 | The **inode bitmap**: one bit for each inode. |
+| 3 and 4 | The **inode table**: 16 inodes of 32 bytes. |
+| 5 to 63 | Data: the bytes of the files. |
+
+An **inode** is the record for one file. It holds the kind, the number of names,
+the size in bytes, and the numbers of the blocks that hold the data. It does not
+hold the name. The next chapter puts the names somewhere else.
+
+## The program
+
+<Playground name="27-file-system.blocks" />
+
+Each map line shows one character for each block. `S`, `b`, `i` and `t` are the
+superblock, the two bitmaps and the inode table. `.` is a free block. A data
+block shows the number of the inode that owns it, and `*` is an indirect block.
+
+## What just happened
+
+**A file of 300 bytes used 2 blocks.** One block holds 256 bytes, so 300 bytes
+need two. The second block holds 44 bytes of the file and 212 bytes of nothing.
+The space after the end of a file, up to the end of its last block, is lost.
+That is why `du` can report more than `ls -l`: `ls -l` prints the size, and `du`
+counts the blocks.
+
+**The inode listed its blocks by number.** `direct 5 6 0 0 0` means: bytes 0 to
+255 are in block 5, and bytes 256 to 299 are in block 6. Block 0 is the
+superblock, and no file can ever own it. So 0 can mean "no block".
+
+**The file of 2000 bytes needed an indirect block.** An inode has room for 5
+block numbers. 2000 bytes need 8 blocks. So the inode points at one more block,
+12, that holds nothing but block numbers: 13, 14 and 15. A block of 256 bytes
+holds 64 numbers of 4 bytes. With 5 direct blocks and 64 indirect ones, the
+largest file is 69 × 256 = 17,664 bytes.
+
+ext2 uses the same idea with more levels. Its inode has 12 direct numbers, then
+one indirect block, one *double* indirect block (a block of indirect blocks),
+and one triple indirect block. With 4 KiB blocks, that reaches 2 TiB. A small
+file still costs no extra reads, because its blocks are all direct.
+
+**The read used the inode only.** `readFile` asks `blockOf` for block 0 of the
+file, then block 1, and so on. For blocks 0 to 4, the answer is in the inode.
+For block 5 and later, it reads the indirect block first. The data came back the
+same as it went in.
+
+**The new file got inode 1 again, and blocks that are not together.** The delete
+of file 1 cleared its bits in both bitmaps. The next file took the first free
+inode, 1, and the first free blocks: 5 and 6, then 16. Its bytes are now on both
+sides of file 2. On a hard disk, the read head must move between them. This is
+fragmentation of a file, and real file systems try to place the blocks of one
+file close together.
+
+**The writes that could not fit changed nothing.** 17,665 bytes is one byte more
+than the largest file. 17,664 bytes would fit in an inode, but they need 70
+blocks with the indirect block, and only 47 were free. `writeFile` counts the
+blocks *before* it frees or allocates anything. Without that check, it would
+free the old content, fail halfway, and leave a file that is neither the old
+content nor the new.
+
+**Every number is little-endian, on purpose.** `put` and `get` write each field
+with a fixed byte order, whatever the CPU uses. So a disk that one machine
+writes, another machine can read. The [binary files
+chapter](/learn/files/binary-files/) explains this choice for any file format.
+
+## Check yourself
+
+How many blocks does a file of 1,281 bytes use?
+
+1,280 bytes fill the 5 direct blocks exactly. Byte 1,281 needs a sixth data
+block, and the sixth block needs the indirect block. So the file uses 7 blocks
+of 256 bytes, 1,792 bytes of disk, and one extra byte cost two blocks.
+
+## If you know C
+
+ext2's inode is `struct ext2_inode` in the Linux source. It has the same parts
+as `Inode` here: `i_mode`, `i_links_count`, `i_size`, and an array `i_block[15]`
+of 12 direct and 3 indirect block numbers. It is 128 bytes on the disk, with
+times, an owner and permission bits too.
+
+A C program often writes such a struct with one
+`fwrite(&inode, sizeof inode, 1, f)`. That writes the bytes in the CPU's order,
+and with any padding the compiler added. It works until the image moves to a
+machine with another byte order or another compiler. The kernel reads every
+field with a function such as `le32_to_cpu`, the same job as `get` here.
+
+`stat` returns the inode fields to a program. The [ls
+chapter](/learn/unix-tools/ls/) calls it to get the size, and `st_blocks` is the
+number that `du` uses.
+
+[Implement From Scratch](https://website-seven-murex-43.vercel.app/filesystem-c)
+builds a file system in C over an image file, from the disk layout to a
+consistency check.
+
+Next: [directories and paths](/learn/file-system/directories/).

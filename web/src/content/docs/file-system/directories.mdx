@@ -1,0 +1,117 @@
+---
+title: Directories and Paths
+description: A directory is a file of names and inode numbers. A path is a walk from the root, a hard link is a second name, and a file goes away with its last name.
+section: A File System
+order: 2
+---
+
+import Playground from "../../../components/Playground.astro";
+
+The [inodes](/learn/file-system/blocks/) of the last chapter have numbers, not
+names. A person wants names, and wants them in folders.
+
+The answer needs no new structure. A **directory** is a file whose kind is
+`dir`. Its bytes are a list of entries, and each entry is a name and an inode
+number. Everything else in this chapter is that one idea, used over and over:
+
+- To find a file, read a directory and look for its name.
+- To make a file, allocate an inode and add an entry.
+- To give a file a second name, add a second entry with the same number.
+
+Each entry here is 32 bytes: the inode number, the length of the name, and up to
+27 bytes of name. Inode 1 is always the root directory, `/`, so a path walk
+knows where to start.
+
+## The program
+
+<Playground name="27-file-system.directories" />
+
+This program imports the code of the last chapter, `blocks.zig`, and builds on
+top of it. It never touches a block directly.
+
+## What just happened
+
+**The empty root already had two entries.** `.` is the directory itself, and
+`..` is its parent. The root has no parent, so its `..` points at itself. Each
+entry counts as a link, so the root started with 2 links.
+
+**Each new directory added a link to its parent.** After `mkdir /docs` and
+`mkdir /src`, the root had 4 links: its own `.`, its own `..`, and the `..`
+inside each new directory. The link count of a directory is always 2 plus its
+number of subdirectories.
+
+**Opening a file walked the path.** `/docs/notes.txt` became three steps: start
+at inode 1, find `docs` in it and get 2, find `notes.txt` in that and get
+4. Each step reads one directory. A deep path costs one read for each level.
+That is the reason why Linux keeps a cache of recent lookups, the dentry cache,
+in memory.
+
+**Two names, one file.** `link` added the entry `todo.txt` in `/src` with inode
+4. Now `/src/todo.txt` and `/docs/notes.txt` are the same file. A write through
+one name shows through the other, because there is only one inode and one set of
+blocks. Neither name is the original. The inode's link count became 2.
+
+**The file outlived its first name.** `unlink /docs/notes.txt` removed one entry
+and took the count to 1. The data was still there under the other name. The
+second `unlink` took the count to 0, and only then did `freeInode` give back the
+inode and its blocks. A real kernel waits one more step: it also keeps the file
+while any process still has it open.
+
+**Rename did not move the data.** `/src/main.zig` became `/docs/main.zig`, and
+the inode number stayed 5. A rename adds one entry and removes one entry. The
+file's blocks do not move. Inside one file system, a rename of a 1 GB file is as
+fast as a rename of an empty one.
+
+**`main.zig` took the slot that `notes.txt` left.** `removeEntry` empties a slot
+but keeps it, and `addEntry` fills the first empty slot. So the order of names
+in a directory depends on its history, not on the names. That is why the [ls
+chapter](/learn/unix-tools/ls/) sorts names before it prints them.
+
+**Each mistake has its own error:**
+
+- `/docs/main.zig/x` asks for a name inside a file: `NotDir`.
+- `rmdir /docs` must refuse while the directory holds anything but `.` and `..`:
+  `NotEmpty`.
+- `link` refuses a hard link to a directory: `IsDir`. A second name for a
+  directory could make a loop, where a directory is inside itself. Then a
+  program that walks the tree would never stop, and `..` would have two answers.
+- A name longer than 27 bytes does not fit in an entry: `NameTooLong`.
+
+## Check yourself
+
+After `rmdir /src`, the root's link count is 3. No directory has an entry with
+the name of the root. Where do the 3 links come from?
+
+All three are entries that point at inode 1:
+
+1. The `.` entry in the root.
+2. The `..` entry in the root, because the root is its own parent.
+3. The `..` entry in `/docs`.
+
+`/src` had a fourth, and `rmdir` removed it with the directory.
+
+## If you know C
+
+`opendir` and `readdir` return the entries of a directory, one `struct dirent`
+at a time, with `d_name` and `d_ino`. Under them, the kernel reads entries much
+like the ones here.
+
+The entries of ext2 have a variable length, with a `rec_len` field that says
+where the next entry starts. That saves space for short names, and an empty slot
+merges into the entry before it.
+
+The system calls match the functions here: `link(2)`, `unlink(2)`, `mkdir(2)`,
+`rmdir(2)` and `rename(2)`. There is no system call that deletes a file. There
+is only `unlink`, which removes a name.
+
+One difference matters. This `rename` is two steps, a link and an unlink. If the
+machine stops between them, the file has two names. The real `rename(2)` is one
+call, and it promises less than it seems. If the new name already exists, no
+other process ever finds it absent. But the Linux manual says that both names
+can point at the file for a moment.
+
+The [next chapter](/learn/file-system/fsck/) shows what a stop in the middle of
+two writes leaves behind.
+
+[Implement From Scratch](https://website-seven-murex-43.vercel.app/filesystem-c)
+covers directories, paths and rename in C.

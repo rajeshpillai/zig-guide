@@ -1,0 +1,46 @@
+1. a new file system has one directory
+  /
+    .                inode  1  dir   2 link(s)   64 bytes
+    ..               inode  1  dir   2 link(s)   64 bytes
+2. two directories and two files
+  /
+    .                inode  1  dir   4 link(s)  128 bytes
+    ..               inode  1  dir   4 link(s)  128 bytes
+    docs             inode  2  dir   2 link(s)   96 bytes
+    src              inode  3  dir   2 link(s)   96 bytes
+  /docs
+    .                inode  2  dir   2 link(s)   96 bytes
+    ..               inode  1  dir   4 link(s)  128 bytes
+    notes.txt        inode  4  file  1 link(s)   10 bytes
+3. open /docs/notes.txt
+  / = 1, docs = 2, notes.txt = 4
+  Buy milk.
+4. a second name for the same file
+  /src
+    .                inode  3  dir   2 link(s)  128 bytes
+    ..               inode  1  dir   4 link(s)  128 bytes
+    main.zig         inode  5  file  1 link(s)   22 bytes
+    todo.txt         inode  4  file  2 link(s)   20 bytes
+  /docs/notes.txt now holds: Buy milk and bread.
+5. remove one name, then the other
+  after the first: Buy milk and bread.
+  after the second: inode 4 is free
+6. rename /src/main.zig to /docs/main.zig
+  inode before 5, after 5
+  /docs
+    .                inode  2  dir   2 link(s)   96 bytes
+    ..               inode  1  dir   4 link(s)  128 bytes
+    main.zig         inode  5  file  1 link(s)   22 bytes
+7. mistakes
+  open /docs/main.zig/x  NotDir
+  open /nothing          NotFound
+  mkdir /src again       Exists
+  rmdir /docs            NotEmpty
+  link /docs to /d2      IsDir
+  a 30-byte name         NameTooLong
+8. rmdir /src, which is empty now
+  /
+    .                inode  1  dir   3 link(s)  128 bytes
+    ..               inode  1  dir   3 link(s)  128 bytes
+    docs             inode  2  dir   2 link(s)   96 bytes
+  Sbitt12..5......................................................
