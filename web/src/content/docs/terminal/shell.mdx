@@ -1,0 +1,151 @@
+---
+title: Run a Pipeline
+description: Make a pipe between each two commands, open the redirection files, start every command, and wait for all of them. Then the builtins that a child cannot do.
+section: Survive the Terminal
+order: 5
+---
+
+import Playground from "../../../components/Playground.astro";
+
+The [parser](/learn/terminal/pipeline/) changed a line into a list of commands.
+Each command has an argument list and, maybe, a file for its input or its
+output. This chapter starts the processes.
+
+Two chapters in the operating system section have the parts: [spawning a
+process](/learn/os/spawning/) and [pipes](/learn/os/pipes/). A shell joins them.
+For each command in the line, it decides three things:
+
+1. Where the standard input comes from: a file, the pipe from the command
+   before, or the terminal.
+2. Where the standard output goes: a file, a new pipe to the next command, or
+   the terminal.
+3. When to wait: now, or later for a command that ends in `&`.
+
+Then the shell starts every command before it waits for any of them. The
+commands in a pipeline run at the same time.
+
+## The program
+
+<Playground
+  name="18-terminal.shell"
+  note="CI builds and runs this snippet natively, with the coreutils programs of the build machine. A WASI sandbox cannot start a process."
+  tryLocally="zig run shell.zig (with pipeline.zig in the same directory)"
+/>
+
+The program runs a fixed script, one line at a time. It prints each line after a
+`$`, then the output of the line. A line that does not end with status 0 gets a
+`[status N]` line.
+
+## What just happened
+
+**`sort words.txt | uniq` made one pipe and started two processes.** The shell
+started `sort` with its output set to `.pipe`. `std.process.spawn` made the
+pipe, gave the write end to `sort`, and gave the read end to the shell as
+`children[0].stdout`. The shell then started `uniq` with that read end as its
+standard input. The two programs then talk directly. The shell does not copy a
+byte.
+
+**The shell closes its copy of each read end.** After `uniq` starts, two
+processes have the read end open: `uniq` and the shell. The shell does not read
+it, so it closes its copy.
+
+`yes | head -n 3` shows why. `yes` prints `y` forever. After three lines, `head`
+exits, and the pipe has no reader left. The next write from `yes` then gets the
+signal SIGPIPE, which ends `yes`. If the shell kept its copy, the pipe would
+still have a reader. `yes` would fill the pipe and wait for a read that never
+comes, and the shell would wait for `yes` forever.
+
+**The shell flushes its own output before each start.** The child gets a copy of
+the shell's standard output, the same descriptor. The shell prints the `$` line
+into a buffer. If the buffer is still full when the child writes, the child's
+output comes out first, and the `$` line comes after it. Every program that
+prints and then starts a child has this problem.
+
+**`>` and `>>` are one flag apart.** `open` uses `O_TRUNC` for `>` and
+`O_APPEND` for `>>`. With `O_APPEND`, the kernel moves to the end of the file
+before each write, so `kiwi` went after the three lines that were there.
+
+Every file and pipe that the shell opens also has `O_CLOEXEC`. Without it, every
+later child would get a copy of each descriptor that the shell has open. `spawn`
+puts the right descriptor on 0 or 1 in the child, and that copy loses the flag.
+So the child gets the descriptors that it needs, and no others.
+
+**The status came from the last command.** `grep -c mango` printed `0` and ended
+with status 1, which means "no match". `cat missing.txt` ended with status 1
+too. Its message went to standard error, so it is not in the output on this
+page. Each tool chooses its own codes. The shell only passes them on.
+
+The shell itself chooses two codes:
+
+- 127 means "command not found". `spawn` returned `error.FileNotFound` for
+  `no-such-program`, and no child exists.
+- 128 + N means "killed by signal N". `yes` above ended by SIGPIPE, which is 13,
+  so its own status is 141. The line still has status 0, because `head` was the
+  last command.
+
+A parse error got status 2, the code that most shells use for bad syntax.
+
+**The `&` line returned at once.** The shell kept the children in a job, and
+printed `[1] started`. Its standard input is `/dev/null`, so it cannot read from
+the terminal. Later, `wait` waited for the job and printed its status. Until a
+shell waits for a child, the child stays in the process table after it exits, as
+a "zombie". The exit status is all that is left of it.
+
+**`echo hi > hi.txt | cat` printed nothing.** The parser gave the output of
+`echo` to the file. So `cat` has no command before it that writes to a pipe.
+This shell gives it `/dev/null`, and it reads end of file at once. Bash makes
+the pipe anyway and leaves it empty. The output is the same.
+
+**`cd` and `exit` are builtins.** A builtin runs inside the shell, not in a
+child. `cd` must. Each process has its own current directory, and a child that
+changes its directory changes only its own. A `cd` program would change its
+directory and exit, and the shell would stay where it was. The same is true of
+`exit`: a child can only end itself.
+
+`exit` ends the shell with the status of the last command, so the line after it
+never runs. The shell deletes its work directory before it calls
+`std.process.exit`, because that call ends the process at once. It runs no
+`defer`.
+
+## Check yourself
+
+`start` takes the read end out of the child with `children[i].stdout = null`.
+What goes wrong without that line?
+
+`wait` cleans up a child, and the cleanup closes each pipe end that the child
+struct still holds. Without the line, the shell has two owners for one
+descriptor: `from_prev` and the child struct. The shell closes the descriptor
+after it starts the next command, and then `wait` closes it again. By that time,
+the number can belong to a new file, and the second close closes the wrong file.
+The line makes one owner for each descriptor.
+
+## If you know C
+
+A C shell does the same steps with lower-level calls. For each command, it calls
+`pipe`, then `fork`. In the child, it calls `dup2` to put the pipe ends and
+files on descriptors 0 and 1, closes everything else, and calls `execvp`. In the
+parent, it closes the ends that it gave away. `std.process.spawn` does all of
+the child half in one call.
+
+The C bug that matches this chapter is a forgotten `close` in the parent. Then
+`yes | head` never ends, and so does `cat file | sort`: `sort` reads until end
+of file, and end of file never comes while the shell holds a write end.
+
+This shell has no job control. A real interactive shell puts each pipeline in
+its own process group. It gives the terminal to the group in the foreground. It
+also handles Ctrl-C and Ctrl-Z, so that they reach the job and not the shell.
+The [signals chapter](/learn/os/signals/) covers the signals. [Implement From
+Scratch](https://website-seven-murex-43.vercel.app/shell-c) builds a shell in C
+with signal handling and process groups.
+
+## Where this section ends
+
+The section built a shell from its parts:
+
+- Measure and copy text.
+- Split a line into arguments.
+- Loop until something stops the loop.
+- Parse operators, quotes and redirections.
+- Connect processes with pipes, and wait for them.
+
+The [Unix toolbox](/learn/unix-tools/) builds the programs that a shell runs.

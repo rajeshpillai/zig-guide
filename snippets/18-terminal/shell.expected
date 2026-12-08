@@ -1,0 +1,48 @@
+$ printf 'pear\napple\nfig\napple\npear\n' > words.txt
+$ sort words.txt | uniq
+apple
+fig
+pear
+$ sort < words.txt | uniq > unique.txt
+$ echo kiwi >> unique.txt
+$ cat unique.txt
+apple
+fig
+pear
+kiwi
+$ grep -c p unique.txt
+2
+$ grep -c mango unique.txt
+0
+[status 1]
+$ no-such-program --help
+shell: no-such-program: not found
+[status 127]
+$ cat missing.txt
+[status 1]
+$ ls |
+shell: MissingCommand
+[status 2]
+$ yes | head -n 3
+y
+y
+y
+$ sort -r words.txt > reversed.txt &
+[1] started
+$ wait
+[1] done, status 0
+$ head -n 2 reversed.txt
+pear
+pear
+$ echo hi > hi.txt | cat
+$ cat hi.txt
+hi
+$ mkdir sub
+$ cd sub
+$ cat ../hi.txt | tr a-z A-Z
+HI
+$ cd /no/such/dir
+shell: cd: /no/such/dir: FileNotFound
+[status 1]
+$ cd ..
+$ exit

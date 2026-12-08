@@ -86,17 +86,5 @@ The `sizeof buf - 1` is the same off-by-one as in the [strings
 chapter](/learn/terminal/strings/). It keeps room for the terminator, because
 `read` does not write one.
 
-## Where this section ends
-
-This section has three building blocks:
-
-- Measure and copy text.
-- Split a line into arguments.
-- Loop until something stops the loop.
-
-A shell needs all three *before* it can run a program.
-
-The next steps need a real kernel, so they are in the operating system section,
-not here. One chapter starts a process. The chapter after it is about pipes,
-where the output of one program becomes the input of another. Neither chapter
-can run on this page, and both say so.
+Next: [parse a pipeline](/learn/terminal/pipeline/). A shell needs these three
+parts *before* it can run a program. The next two chapters run programs.

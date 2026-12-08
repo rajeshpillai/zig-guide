@@ -102,23 +102,26 @@ export const SECTIONS: Record<string, SectionMeta> = {
     ],
   },
   terminal: {
-    seoTitle: "Terminal Basics in Zig: String and Shell Primitives",
+    seoTitle: "Write a Shell in Zig: Strings, Parsing, Pipes and Redirection",
     description:
-      "The primitives that a shell needs: string length, comparison, copy and " +
-      "trim written by hand, a command-line tokenizer, and the read-eval-print loop.",
+      "Build a small shell: string primitives by hand, a tokenizer, the " +
+      "read-eval-print loop, a pipeline parser, and the pipes, redirections and " +
+      "builtins that run it.",
     lede:
       "Before a shell can run a command, the shell must measure, compare and " +
       "copy strings. A copy must not write past the end of the buffer. The " +
       "shell must also split a line into arguments, and loop until the user " +
-      "or the input stops. This section has three chapters. Each chapter " +
-      "builds one primitive by hand, and does not import it. The parts that " +
-      "need a real kernel (fork, exec and pipes) are in the operating system " +
-      "section.",
+      "or the input stops. The first three chapters build these primitives by " +
+      "hand. The last two parse a line with pipes and redirections, and then " +
+      "start the processes and connect them.",
     takeaways: [
       "`strlen` walks the string each time that you call it. That cost is the reason why a slice stores its length.",
       "A buffer for a 5-byte string needs 6 bytes. A bounds check that forgets the terminator passes a quick test, and then the copy writes one byte past the end.",
       "A trim returns a view, not a copy. You do not need to move bytes to remove spaces.",
       "A REPL has two exits, not one. If a loop only looks for `quit`, the loop runs forever when a user presses Ctrl-D.",
+
+      "A shell must close its own copy of each pipe end. If it keeps one, `yes | head` never ends.",
+      "`cd` must be a builtin. A child can change only its own directory.",
     ],
   },
   "unix-tools": {

@@ -1,0 +1,30 @@
+$ ls -l
+  0: [ls] [-l]
+$ sort < words.txt | uniq > unique.txt
+  0: [sort]  stdin < words.txt
+  1: [uniq]  stdout > unique.txt
+$ grep -c zig notes.txt >> counts.txt
+  0: [grep] [-c] [zig] [notes.txt]  stdout >> counts.txt
+$ ls|wc -l
+  0: [ls]
+  1: [wc] [-l]
+$ echo 'a | b' "x  y" ''
+  0: [echo] [a | b] [x  y] []
+$ make test > log.txt &
+  0: [make] [test]  stdout > log.txt
+  in the background
+$ echo hi > a.txt | cat
+  0: [echo] [hi]  stdout > a.txt
+  1: [cat]
+$
+  (nothing to run)
+$ ls |
+  error: MissingCommand
+$ | sort
+  error: MissingCommand
+$ ls >
+  error: MissingFileName
+$ echo 'hi
+  error: UnclosedQuote
+$ sleep 5 & echo done
+  error: AmpersandNotLast
