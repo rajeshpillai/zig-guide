@@ -1,0 +1,34 @@
+1. www.example.com, twice
+  ask 192.0.2.1 for www.example.com: ask a.tld-servers.example.net at 192.0.2.10
+  ask 192.0.2.10 for www.example.com: ask ns1.example.com at 198.51.100.53
+  ask 198.51.100.53 for www.example.com: www.example.com is web.example.com, address 203.0.113.80
+  queries: 3
+  www.example.com is web.example.com, from the cache
+  web.example.com: address 203.0.113.80, from the cache
+  queries: 0
+2. www.example.org: the cache already knows ns1.example.com
+  ask 192.0.2.1 for www.example.org: ask b.tld-servers.example.net at 192.0.2.11
+  ask 192.0.2.11 for www.example.org: ask ns1.example.com, and no address came with it
+    ns1.example.com: address 198.51.100.53, from the cache
+  ask 198.51.100.53 for www.example.org: address 203.0.113.90
+  queries: 3
+3. 400 seconds later. The CNAME had a TTL of 300
+  the cache knows a server for example.com
+  ask 198.51.100.53 for www.example.com: www.example.com is web.example.com, address 203.0.113.80
+  queries: 1
+4. a name that does not exist, twice
+  the cache knows a server for example.com
+  ask 198.51.100.53 for nope.example.com: no such name
+  queries: 1
+  nope.example.com: no such name, from the cache
+  queries: 0
+5. an attacker sends 50 forged replies per lookup, with a random id
+  race 875: a forged reply matched. ns1.example.com is now 203.0.113.66
+   example.com, from the poisoned cache
+  the cache knows a server for example.com
+  ask 203.0.113.66 for example.com: address 203.0.113.66
+  queries: 1
+   www.example.org in the cache: 203.0.113.90, not changed
+6. the same attack, with a random source port too
+  5000 races, and no forged reply matched
+  1850212352 id and port pairs. At 50 guesses a race, about 37004247 races

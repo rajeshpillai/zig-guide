@@ -1,0 +1,29 @@
+1. www.example.com
+  ask 192.0.2.1 for www.example.com: ask a.tld-servers.example.net at 192.0.2.10
+  ask 192.0.2.10 for www.example.com: ask ns1.example.com at 198.51.100.53
+  ask 198.51.100.53 for www.example.com: www.example.com is web.example.com, address 203.0.113.80
+  queries: 3
+2. www.example.org
+  ask 192.0.2.1 for www.example.org: ask b.tld-servers.example.net at 192.0.2.11
+  ask 192.0.2.11 for www.example.org: ask ns1.example.com, and no address came with it
+    ask 192.0.2.1 for ns1.example.com: ask a.tld-servers.example.net at 192.0.2.10
+    ask 192.0.2.10 for ns1.example.com: ask ns1.example.com at 198.51.100.53
+    ask 198.51.100.53 for ns1.example.com: address 198.51.100.53
+  ask 198.51.100.53 for www.example.org: address 203.0.113.90
+  queries: 6
+3. shop.example.org
+  ask 192.0.2.1 for shop.example.org: ask b.tld-servers.example.net at 192.0.2.11
+  ask 192.0.2.11 for shop.example.org: ask ns1.example.com, and no address came with it
+    ask 192.0.2.1 for ns1.example.com: ask a.tld-servers.example.net at 192.0.2.10
+    ask 192.0.2.10 for ns1.example.com: ask ns1.example.com at 198.51.100.53
+    ask 198.51.100.53 for ns1.example.com: address 198.51.100.53
+  ask 198.51.100.53 for shop.example.org: shop.example.org is web.example.com
+  ask 192.0.2.1 for web.example.com: ask a.tld-servers.example.net at 192.0.2.10
+  ask 192.0.2.10 for web.example.com: ask ns1.example.com at 198.51.100.53
+  ask 198.51.100.53 for web.example.com: address 203.0.113.80
+  queries: 9
+4. nope.example.com
+  ask 192.0.2.1 for nope.example.com: ask a.tld-servers.example.net at 192.0.2.10
+  ask 192.0.2.10 for nope.example.com: ask ns1.example.com at 198.51.100.53
+  ask 198.51.100.53 for nope.example.com: no such name
+  queries: 3

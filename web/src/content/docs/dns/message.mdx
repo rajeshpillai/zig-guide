@@ -1,0 +1,132 @@
+---
+title: The DNS Message
+description: A DNS query is a few dozen bytes. Build one, build the answer with name compression, parse both back, and refuse the bad messages that a parser must expect.
+section: A DNS Resolver
+order: 1
+---
+
+import Playground from "../../../components/Playground.astro";
+import SnippetSource from "../../../components/SnippetSource.astro";
+
+A program that opens `www.example.com` needs an address, such as `203.0.113.80`.
+The **Domain Name System** gives it one. DNS is a database that thousands of
+servers hold together, and each server holds one part.
+
+This section builds a **resolver**: the program that asks those servers. It has
+three chapters:
+
+1. The message that travels between a resolver and a server. This chapter.
+2. The [walk from the root](/learn/dns/resolver/) to the server that knows.
+3. A [cache](/learn/dns/cache/), and the attacks a cache invites.
+
+Every message in this section is real DNS wire format, as RFC 1035 defines it.
+Only the network is in memory.
+
+## The format
+
+A DNS message has five parts:
+
+| Part | Holds |
+| --- | --- |
+| Header | 12 bytes: an id, flags, and the number of entries in each part below. |
+| Question | The name and the type that the query asks about. |
+| Answer | Records that answer the question. |
+| Authority | Records that name the servers for a zone. |
+| Additional | Records that may help, such as the addresses of those servers. |
+
+A **record** has a name, a type, a time to live (TTL) in seconds, and data. Type
+A holds an IPv4 address. Type NS names a server. Type CNAME says that one name
+is another name for a second name.
+
+All numbers are big-endian, the network byte order. The [binary protocols
+chapter](/learn/networking/binary-protocols/) explains that order.
+
+## The program
+
+<Playground name="29-dns.message" />
+
+## What just happened
+
+**The query was 33 bytes.** The header was
+`12 34 01 00 00 01 00 00 00 00 00 00`:
+
+- `12 34` is the id. The reply must carry the same id.
+- `01 00` are the flags. Only one bit is 1: "recursion desired".
+- `00 01` says one question. The other three counts are 0.
+
+Then came the question: the name, `00 01` for type A, and `00 01` for class IN,
+the Internet.
+
+**A name is a list of labels.** `www.example.com` became
+`03 www 07 example 03 com 00`: each label starts with its length, and a zero
+byte ends the name. The dots are not in the message. A label has at most 63
+bytes, and a name has at most 255 bytes in this form.
+
+**Compression made the answer 85 bytes, not 148.** The question already holds
+`www.example.com` at offset 12. So the first record does not spell the name
+again. It holds `c0 0c`: two bytes whose top two bits are both 1, then the
+offset 12. That is a **pointer**: "the rest of this name is at offset 12".
+
+A pointer can also end a name. The CNAME data is `03 web c0 10`: the label
+`web`, then the rest of the name at offset 16, which is `example.com`. The next
+record starts with `c0 2d`, a pointer to that `web.example.com`.
+
+**The builder finds repeats in its own output.** For each name, it tries each
+suffix: `www.example.com`, then `example.com`, then `com`. If a name in the
+message already spells that suffix, the builder writes a pointer and stops. It
+compares against the bytes in the message, not against a copy of the text:
+
+<SnippetSource name="29-dns.message" decl="sameName" />
+
+**The parser follows pointers, but only backwards.** RFC 1035 says that a
+pointer points to an earlier copy of the name. The parser makes that a rule: the
+target must be before the pointer itself. So each jump moves to a smaller
+offset, and a chain of jumps must stop.
+
+<SnippetSource name="29-dns.message" decl="readName" />
+
+**Three bad messages, three errors.** A DNS message comes from the network.
+Anyone can send one, so the parser must survive any bytes at all:
+
+- `c0 0c` at offset 12 points at itself. A parser that follows it without a rule
+  loops forever. This one returns `BadPointer`.
+- A length of 40 with fewer bytes left returns `Truncated`.
+- A length byte that starts with the bits `01` or `10` is neither a length nor a
+  pointer. RFC 1035 reserves those values. `BadLabel`.
+
+**The parser reads a slice, not a stream.** Elsewhere this guide parses
+protocols from a `std.Io.Reader`. DNS cannot work that way, because a pointer
+can jump back to any earlier byte. A DNS message over UDP arrives as one
+datagram, so the whole message is in memory anyway.
+
+## Check yourself
+
+The answer section holds `c0 2d` for `web.example.com`. Can the builder write
+`03 web c0 10` there instead? Which is better?
+
+Both are correct, and both decode to the same name. `c0 2d` is 2 bytes, and
+`03 web c0 10` is 6 bytes. The builder tries the longest suffix first, so it
+finds the whole name at offset `0x2d` and writes the short form.
+
+## If you know C
+
+A C parser usually walks the message with a pointer, `const uint8_t *p`, and
+reads each field with `ntohs` or by hand. Many bugs in DNS parsers are the three
+cases above. They are a pointer loop, a read past the end, and a name longer
+than the buffer that receives it. Zig checks slice bounds in safe build modes.
+The rules in `readName` still matter, because a loop of pointers stays in
+bounds.
+
+The C library resolver has `dn_expand` and `dn_comp` for these two jobs. On
+Linux, `getaddrinfo` sends the query for you, usually to a resolver that the
+system names in `/etc/resolv.conf`.
+
+The 512-byte limit is the original limit for DNS over UDP. EDNS(0), in RFC 6891,
+lets a query offer a larger buffer. A server can also set the TC bit, for
+"truncated", and then the client asks again over TCP.
+
+[Implement From
+Scratch](https://website-seven-murex-43.vercel.app/dns-resolver-c) builds a DNS
+resolver in C, from the message format to caches and forged replies.
+
+Next: [iterative resolution](/learn/dns/resolver/).

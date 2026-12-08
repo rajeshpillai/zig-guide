@@ -1,0 +1,23 @@
+1. a query: www.example.com, type A
+  0000  12 34 01 00 00 01 00 00 00 00 00 00 03 77 77 77  .4...........www
+  0010  07 65 78 61 6d 70 6c 65 03 63 6f 6d 00 00 01 00  .example.com....
+  0020  01                                               .
+  33 bytes: 12 of header, 21 of question
+2. the response, with name compression
+  0000  12 34 85 00 00 01 00 02 00 01 00 00 03 77 77 77  .4...........www
+  0010  07 65 78 61 6d 70 6c 65 03 63 6f 6d 00 00 01 00  .example.com....
+  0020  01 c0 0c 00 05 00 01 00 00 01 2c 00 06 03 77 65  ..........,...we
+  0030  62 c0 10 c0 2d 00 01 00 01 00 00 0e 10 00 04 cb  b...-...........
+  0040  00 71 50 c0 10 00 02 00 01 00 01 51 80 00 06 03  .qP........Q....
+  0050  6e 73 31 c0 10                                   ns1..
+  85 bytes. Without compression: 148 bytes
+3. parse it back
+  id 1234, response true, authoritative true, rcode ok
+  question: www.example.com a
+  www.example.com       300 cname web.example.com
+  web.example.com      3600 a     203.0.113.80
+  example.com         86400 ns    ns1.example.com
+4. three bad copies of the query
+  a pointer to itself: BadPointer
+  a label past the end: Truncated
+  a reserved label type: BadLabel

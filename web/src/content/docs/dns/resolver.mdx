@@ -1,0 +1,115 @@
+---
+title: Iterative Resolution
+description: No server knows every name. A resolver asks the root, follows referrals to the server that knows, and resolves a server's own address when a referral has no glue.
+section: A DNS Resolver
+order: 2
+---
+
+import Playground from "../../../components/Playground.astro";
+import SnippetSource from "../../../components/SnippetSource.astro";
+
+The [last chapter](/learn/dns/message/) built the messages. This chapter sends
+them.
+
+No server holds every name. The names form a tree, and the tree is cut into
+**zones**. Each zone has its own servers:
+
+- The **root** zone knows the servers for `com`, `org` and the other top-level
+  domains. It knows nothing below them.
+- The `com` zone knows the servers for `example.com`. It does not know
+  `www.example.com`.
+- The `example.com` zone knows `www.example.com`.
+
+A server that cannot answer gives a **referral**. A referral says: "I do not
+know, but these servers know more." The resolver starts at the root and follows
+referrals down. This is **iterative resolution**.
+
+## The small internet
+
+The program has four servers, in memory. Each is a `Server` with a list of
+zones, and each answers a query as bytes with a reply as bytes. So the resolver
+uses only the wire format, as it would over UDP.
+
+| Address | Zones |
+| --- | --- |
+| 192.0.2.1 | The root. |
+| 192.0.2.10 | `com` |
+| 192.0.2.11 | `org` |
+| 198.51.100.53 | `example.com` and `example.org` |
+
+The RFCs set aside these addresses and names for examples, so none of them is a
+real server. The real root zone has 13 named servers, `a.root-servers.net` to
+`m.root-servers.net`. Each name is many machines in many places.
+
+## The program
+
+<Playground name="29-dns.resolver" />
+
+## What just happened
+
+**`www.example.com` took 3 queries.** The root sent the resolver to the `com`
+server. The `com` server sent it to `ns1.example.com`. That server is the
+authority for the zone, and it answered. The answer had two records:
+
+- `www.example.com` is a CNAME for `web.example.com`.
+- `web.example.com` has the address `203.0.113.80`.
+
+A server that answers a CNAME also adds the records of the target when the
+target is in its own zone. That saved the resolver a second walk.
+
+**A referral carries glue.** The `com` server said "ask `ns1.example.com`". But
+to ask `ns1.example.com`, the resolver needs its address, and that address is in
+`example.com`: the zone that the resolver cannot reach yet. So the `com` server
+adds the address in the additional part. Such an address is **glue**. Without
+it, the walk stops there.
+
+**`www.example.org` needed a second walk.** The `org` server said "ask
+`ns1.example.com`" and gave no address. The `org` zone cannot hold addresses for
+names in `com`. So the resolver stopped, resolved `ns1.example.com` from the
+root (the indented lines), and then went on. That cost 3 more queries.
+
+**`shop.example.org` cost 9 queries.** Its server answered with a CNAME to
+`web.example.com`, a name in another zone. The server does not answer for other
+zones, so the resolver started again from the root with the new name. Nine
+queries for one address is the reason why every real resolver has a cache. The
+[next chapter](/learn/dns/cache/) adds one.
+
+**A name that does not exist is an answer too.** For `nope.example.com`, the
+authority said NXDOMAIN, rcode 3: no such name. It also sent its SOA record,
+whose numbers say how long a resolver may remember that answer.
+
+**The resolver sends no "recursion desired" bit.** A program usually asks a
+resolver to do the whole walk, with that bit set. The resolver then asks each
+server one question, without the bit. The servers here never recurse.
+
+**The resolver trusts a record only inside the zone of its server.** The test is
+one function:
+
+<SnippetSource name="29-dns.resolver" decl="within" />
+
+## Check yourself
+
+The resolver ignores any record whose name is outside the zone of the server
+that sent it. Here, the `com` server sent glue for `ns1.example.com`. Is that
+name inside the zone `com`?
+
+Yes. `ns1.example.com` ends in `.com`, so the `com` server may speak for it. A
+record for `www.example.org` from the same server would be outside `com`, and
+the resolver would ignore it. The next chapter shows why that rule matters.
+
+## If you know C
+
+A C program asks with `getaddrinfo`. On Linux, the C library sends the query
+with the recursion bit set. It sends it to the resolver at an address in
+`/etc/resolv.conf`, and waits for one answer. That resolver, such as Unbound or
+BIND, does the walk of this chapter.
+
+`dig +trace www.example.com` prints the same walk for a real name. It prints one
+block of records for the root, one for the top-level domain, and one for the
+authority.
+
+[Implement From
+Scratch](https://website-seven-murex-43.vercel.app/dns-resolver-c) builds
+iterative resolution in C.
+
+Next: [caching and trust](/learn/dns/cache/).

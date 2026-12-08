@@ -223,6 +223,24 @@ export const SECTIONS: Record<string, SectionMeta> = {
       "A node with no I/O and a network behind one seed turn a rare failure into a seed number you can run again.",
     ],
   },
+  dns: {
+    seoTitle: "Write a DNS Resolver in Zig: Wire Format, Referrals and Cache Poisoning",
+    description:
+      "Build a DNS resolver in Zig: the RFC 1035 wire format with name compression, " +
+      "iterative resolution from the root, a TTL cache, and the Kaminsky attack.",
+    lede:
+      "A DNS lookup is a walk down a tree of servers, in messages of a few dozen " +
+      "bytes. These three chapters build a resolver that speaks the real wire " +
+      "format to servers held in memory: the message and its name compression, " +
+      "the walk from the root through referrals and glue, and a cache that saves " +
+      "queries and must keep forged replies out. All of it runs in this page.",
+    takeaways: [
+      "A DNS name in a message is a list of labels, and a two-byte pointer can stand for the rest of it.",
+      "No server knows every name. A referral says which servers know more, and glue gives their addresses.",
+      "A cache keeps \"no such name\" too, for a time that the zone's SOA record sets.",
+      "A 16-bit id alone falls to a guess in about 1,300 races. A random source port as well makes it about 37 million.",
+    ],
+  },
   browser: {
     seoTitle: "Build a Browser in Zig: Parse HTML, Match CSS, Lay Out, Render",
     description:

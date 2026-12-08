@@ -1,0 +1,132 @@
+---
+title: Caching and Trust
+description: A cache with TTLs turns most lookups into no queries at all. It also gives an attacker something to poison, so the resolver checks the id, the port, the question and the zone of every reply.
+section: A DNS Resolver
+order: 3
+---
+
+import Playground from "../../../components/Playground.astro";
+import SnippetSource from "../../../components/SnippetSource.astro";
+
+The [last chapter](/learn/dns/resolver/) needed 9 queries for one address. Real
+resolvers rarely do that, because most of what they need is in their cache.
+
+Each record carries a **TTL**: the number of seconds that a resolver may keep
+it. The owner of the zone chooses it. A long TTL means fewer queries. A short
+TTL means that a change reaches everyone sooner.
+
+The cache here keeps each set of records under its name and type, with the time
+at which the set expires. The clock is `net.now`, in seconds. The program moves
+it by hand, so the output is the same on every run.
+
+## The program
+
+<Playground name="29-dns.cache" />
+
+## What just happened
+
+**The second lookup cost nothing.** The first lookup of `www.example.com` left
+six record sets in the cache:
+
+- the servers for `com`, and their address;
+- the server for `example.com`, and its address;
+- the CNAME, and the address of `web.example.com`.
+
+The second lookup found the CNAME and then the address, and sent no query.
+
+**Every lookup after that started lower in the tree.** `www.example.org` took 3
+queries, not 6. The cache did not know the `org` servers, so the walk still
+began at the root. But the address of `ns1.example.com` came from the cache, so
+the second walk did not happen.
+
+**Records expire one by one.** After 400 seconds, the CNAME was gone: its TTL
+was 300. The address of `web.example.com` (TTL 3600) and the servers of
+`example.com` (TTL 86400) were still there. So the resolver asked the
+`example.com` server directly, with 1 query.
+
+**The cache keeps "no such name" too.** The second lookup of `nope.example.com`
+cost nothing. RFC 2308 sets the time to keep a negative answer: the smaller of
+the TTL of the SOA record and its last field. Here that is the smaller of 3600
+and 600, so 600 seconds.
+
+## The attack
+
+A resolver sends its query over UDP, and the reply also travels over UDP. UDP
+has no connection. So anyone who can send a packet to the resolver can send a
+reply, and the resolver must decide which replies to believe.
+
+The resolver accepts a reply only if all of these match the query:
+
+- the id, 16 random bits;
+- the port that the query came from;
+- the question, name and type.
+
+<SnippetSource name="29-dns.resolver" decl="matches" />
+
+The attacker in step 5 does not see the query. It knows the question, because it
+starts each lookup itself: it asks the resolver for `r1.example.com`, then
+`r2.example.com`, and so on. For each one, it sends 50 forged replies with
+random ids, and they arrive before the real reply.
+
+**Race 875 won.** Each race has a chance of 50 in 65,536 that one guess matches.
+On average a win takes about 1,311 races. This run took 875.
+
+**The forged reply was a referral.** It did not say where `r875.example.com` is.
+It said: "ask `ns1.example.com`, at `203.0.113.66`." That is the address of the
+attacker's own server. The cache replaced its glue for `ns1.example.com` with
+the newer one. After that, every name in `example.com` went to the attacker.
+`example.com` resolved to `203.0.113.66`.
+
+Dan Kaminsky published this attack in 2008. Each race uses a new name, so a
+cached answer never stops the next race. Many resolvers then accepted the new
+glue, as this cache does.
+
+**The out-of-zone record failed.** The forged reply also said that
+`www.example.org` was at the attacker's address. The reply came from the server
+of `example.com`, and `www.example.org` is outside that zone. So the resolver
+ignored it, and the cache still holds `203.0.113.90`. The name of this check is
+the **bailiwick** rule. Without it, any server could speak for any name.
+
+**A random port made the attack hopeless.** Step 6 also chose the source port at
+random, from the 28,232 ports that Linux uses by default. Now a guess must match
+the id and the port together: 1,850,212,352 pairs. At 50 guesses a race, a win
+takes about 37 million races on average. In 5,000 races, no guess matched.
+
+## Check yourself
+
+The attacker in step 5 asks for `r1.example.com`, `r2.example.com` and so on.
+Why not ask for `www.example.com` in every race?
+
+After the first race, the answer for `www.example.com` is in the cache. The
+resolver answers from the cache and sends no query to the server. With no query,
+there is nothing to race. A new name each time forces a new query every time.
+
+## If you know C
+
+The fix of 2008 was in the resolvers, not in the protocol: pick the source port
+at random, as RFC 5452 describes. In C that means a new socket for each query,
+bound to port 0, so that the kernel picks the port. Some resolvers also mix the
+case of the letters in the name and check that the reply copies it.
+
+These checks raise the cost of a guess. **DNSSEC** removes the guess. Each zone
+signs its records, and a resolver checks the signatures from the root down. A
+forged record then fails the check, whatever its id and port.
+
+[Implement From
+Scratch](https://website-seven-murex-43.vercel.app/dns-resolver-c) covers
+caches, trust and forged replies in C.
+
+## Where this section ends
+
+The three chapters built a resolver that speaks the real wire format:
+
+- A message is a header and four lists of records, and names compress with
+  pointers.
+- A resolver walks from the root, follows referrals and glue, and restarts on a
+  CNAME to another zone.
+- A cache saves most queries, and the id, the port and the bailiwick rule keep
+  forged replies out of it.
+
+The [networking section](/learn/networking/udp-message/) sends real UDP
+datagrams. A resolver for real use puts `Net.exchange` on top of such a socket,
+with a timeout and a second try.
