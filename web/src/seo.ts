@@ -205,6 +205,24 @@ export const SECTIONS: Record<string, SectionMeta> = {
       "Never write a pointer to a block before the bitmap marks the block in use. Then a crash only leaks space.",
     ],
   },
+  raft: {
+    seoTitle: "Raft in Zig: Leader Election, Log Replication and Simulation Testing",
+    description:
+      "Build the Raft consensus algorithm in Zig as a node with no I/O, run it in a " +
+      "simulated network driven by one seed, and test it over a hundred seeds of crashes.",
+    lede:
+      "Five servers keep the same data while some of them crash and the network " +
+      "loses messages. Raft is the set of rules for that. These three chapters " +
+      "build it as a node with no I/O, inside a simulated network that one seed " +
+      "controls: leader election, log replication, then a test that checks the " +
+      "rules after every tick of a hundred runs. All of it runs in this page.",
+    takeaways: [
+      "Two majorities of the same cluster always share a node. Both Raft elections and Raft commits depend on that.",
+      "A leader cut off from the majority keeps its role, but it cannot commit anything.",
+      "Raft removes entries that never committed. It never removes a committed entry.",
+      "A node with no I/O and a network behind one seed turn a rare failure into a seed number you can run again.",
+    ],
+  },
   browser: {
     seoTitle: "Build a Browser in Zig: Parse HTML, Match CSS, Lay Out, Render",
     description:

@@ -1,0 +1,52 @@
+1. node 2 leads term 1, and a client sends 10, 20, 30
+  node 0 log:  | commit 0, total 0
+  node 1 log:  | commit 0, total 0
+  node 2 log: 1:0 1:10 1:20 1:30  | commit 0, total 0
+  node 3 log:  | commit 0, total 0
+  node 4 log:  | commit 0, total 0
+   the leader sends them with the next heartbeat
+  t= 15  node 4 is follower in term 1
+  t= 17  node 2 commits up to 1, total 0
+  t= 20  node 2 commits up to 4, total 60
+  t= 20  node 4 commits up to 1, total 0
+  t= 22  node 0 commits up to 1, total 0
+  t= 22  node 1 commits up to 1, total 0
+  t= 22  node 3 commits up to 1, total 0
+  node 0 log: 1:0 1:10 1:20 1:30  | commit 1, total 0
+  node 1 log: 1:0 1:10 1:20 1:30  | commit 1, total 0
+  node 2 log: 1:0 1:10 1:20 1:30  | commit 4, total 60
+  node 3 log: 1:0 1:10 1:20 1:30  | commit 1, total 0
+  node 4 log: 1:0 1:10 1:20 1:30  | commit 1, total 0
+2. node 2 and node 3 lose contact with the rest
+   node 2 still leads, but 2 copies of 1000 and 2000 are not a majority
+  node 0 log: 1:0 1:10 1:20 1:30  | commit 4, total 60
+  node 1 log: 1:0 1:10 1:20 1:30  | commit 4, total 60
+  node 2 log: 1:0 1:10 1:20 1:30 1:1000 1:2000  | commit 4, total 60
+  node 3 log: 1:0 1:10 1:20 1:30 1:1000 1:2000  | commit 4, total 60
+  node 4 log: 1:0 1:10 1:20 1:30  | commit 4, total 60
+3. the other three elect node 4, in term 3, and take 40 and 50
+   two leaders, in two terms. Only node 4 can commit
+  node 0 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50  | commit 5, total 60
+  node 1 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50  | commit 7, total 150
+  node 2 log: 1:0 1:10 1:20 1:30 1:1000 1:2000  | commit 4, total 60
+  node 3 log: 1:0 1:10 1:20 1:30 1:1000 1:2000  | commit 4, total 60
+  node 4 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50  | commit 7, total 150
+4. the network heals
+  t= 64  node 2 is follower in term 3
+  node 0 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50  | commit 7, total 150
+  node 1 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50  | commit 7, total 150
+  node 2 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50  | commit 7, total 150
+  node 3 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50  | commit 7, total 150
+  node 4 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50  | commit 7, total 150
+   1000 and 2000 are gone. No client was told that they committed
+5. node 0 crashes and misses 60. Then it restarts
+  node 0 (down) log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50  | commit 7, total 150
+  node 1 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50 3:60  | commit 8, total 210
+  node 2 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50 3:60  | commit 8, total 210
+  node 3 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50 3:60  | commit 8, total 210
+  node 4 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50 3:60  | commit 8, total 210
+  node 0 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50 3:60  | commit 8, total 210
+  node 1 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50 3:60  | commit 8, total 210
+  node 2 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50 3:60  | commit 8, total 210
+  node 3 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50 3:60  | commit 8, total 210
+  node 4 log: 1:0 1:10 1:20 1:30 3:0 3:40 3:50 3:60  | commit 8, total 210

@@ -1,0 +1,12 @@
+1. the rules as Raft states them
+  100 seeds, 17957 entries committed, 0 seeds broke a rule
+  100 seeds ended with one leader and five equal totals
+2. a node votes for any candidate, whatever its log
+  100 seeds, 4125 entries committed, 94 seeds broke a rule
+  6 seeds ended with one leader and five equal totals
+  seed 1, tick 750: a committed entry changed, index 64, was 67, now 0
+  node 0: follower  term  25, log  64 entries, commit  67
+  node 1: leader    term  25, log  64 entries, commit  62
+  node 2: follower  term  25, log  67 entries, commit  67
+  node 3: follower  term  25, log  64 entries, commit  66
+  node 4: follower  term  25, log  11 entries, commit   0

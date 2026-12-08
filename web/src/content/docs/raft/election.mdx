@@ -1,0 +1,128 @@
+---
+title: Leader Election
+description: Five servers must agree on one leader, with no clock they share and a network that loses messages. Terms, votes and random timeouts, in a simulation that one seed controls.
+section: Raft Consensus
+order: 1
+---
+
+import Playground from "../../../components/Playground.astro";
+import SnippetSource from "../../../components/SnippetSource.astro";
+
+One server that holds your data is one server that can fail. So you keep copies
+on five servers. Then the five copies must stay the same, while servers crash,
+restart, and lose messages.
+
+**Raft** is a set of rules for this problem. Diego Ongaro and John Ousterhout
+published it in 2014. Their aim was an algorithm that people can understand.
+etcd and Consul use it, and Kubernetes keeps its state in etcd by default.
+
+Raft splits the problem in two:
+
+1. **Election.** The five servers pick one leader. All writes go through it.
+2. **Replication.** The leader copies each write to the others, and calls it
+   safe when a majority has a copy.
+
+This chapter is the election. The [next chapter](/learn/raft/replication/) is
+the replication.
+
+## No I/O in the node
+
+A Raft node here does not read a socket or a clock. It has two inputs:
+
+- `tick`: one unit of time passed.
+- `receive`: a message arrived.
+
+Each input can put messages into an `Outbox`. The node never sends them itself.
+A small simulation, `Sim`, delivers them after 1 to 3 ticks, or drops them. The
+simulation takes all its random numbers from one seed.
+
+So a run is a function of its seed. The same seed gives the same elections, the
+same lost messages and the same output, on your machine and in this page. A bug
+that appears once appears again for that seed, every time. The [third
+chapter](/learn/raft/testing/) uses that to test thousands of runs.
+
+## The program
+
+<Playground name="28-raft.election" />
+
+## What just happened
+
+**Each node waits for a random time.** A follower expects a message from a
+leader. If none comes for a whole timeout, it starts an election. The timeouts
+here are 10 to 19 ticks, a new random value each time. The Raft paper suggests
+150 to 300 milliseconds on a real network.
+
+If every node had the same timeout, all five would start an election at the same
+tick. Each would vote for itself, and nobody would win. The random value makes
+one node, usually, start before the others.
+
+**An election is a new term.** Time in Raft is a sequence of **terms**, numbered
+1, 2, 3 and on. A candidate adds 1 to its term, votes for itself, and asks the
+others for their votes. Each node gives one vote in each term, to the first
+candidate that asks. A candidate needs a majority: 3 votes of 5.
+
+<SnippetSource name="28-raft.election" decl="onVote" />
+
+**Two candidates in term 1, and still one leader.** Nodes 2 and 4 both had a
+timeout of 10. Both started term 1 at tick 10. Node 2's requests arrived first,
+so nodes 0, 1 and 3 voted for it. Node 4 had only its own vote.
+
+A vote takes 1 to 3 ticks to arrive. Node 2 became leader at tick 14, when the
+third vote reached it.
+
+**A heartbeat keeps the leader in place.** A leader sends a message every 3
+ticks, with or without data. Each message resets the timeout of each follower,
+so no follower starts an election. Node 4 became a follower again at tick 15,
+when the first heartbeat arrived. Then for 30 ticks, nothing changed.
+
+**The crash in step 3 caused a split vote.** Node 2 stopped. The others waited
+until their timeouts ran out:
+
+- In term 2, node 3 got the vote of node 0, and node 4 got the vote of node 1.
+  Each had 2 votes of 5. Nobody won.
+- In term 3, nodes 0, 1 and 3 all became candidates. Each voted for itself
+  first. Node 0 also got the vote of node 4, so it had 2 votes. Again nobody
+  won.
+- In term 4, node 4 asked before the others, got 3 more votes, and won.
+
+Each failed term cost one timeout, and the random values ended the run of
+failures. With 4 live nodes of 5, a leader still needs 3 votes. A majority of 5
+is 3, whatever the number of live nodes.
+
+**The old leader came back and gave way.** Node 2 restarted in term 1. The first
+heartbeat from node 4 carried term 4. A node that sees a higher term takes that
+term and becomes a follower, at once. This one rule stops an old leader after it
+returns.
+
+<SnippetSource name="28-raft.election" decl="receive" />
+
+**Why a majority?** Two majorities of 5 always share at least one node. That
+node votes once in each term. So two leaders in the same term are not possible.
+With 5 nodes, Raft works while any 3 are up and can talk to each other.
+
+## Check yourself
+
+A cluster has 4 nodes. How many can fail before it cannot elect a leader?
+Compare this with a cluster of 3.
+
+A majority of 4 is 3, so the cluster stops when 2 nodes fail. It survives only 1
+failure. A cluster of 3 needs 2 votes, so it also survives 1 failure. The fourth
+node adds a server and adds no safety. That is why Raft clusters usually have 3
+or 5 nodes.
+
+## If you know C
+
+A C implementation can have the same shape as this one: a `struct` for the node,
+and functions that take an event and return messages. The program around it owns
+the sockets and the timer. Such a node is easy to test, because a test can call
+the functions directly.
+
+The real server must also save the term, the vote and the log to disk before it
+answers any message. Otherwise a node that crashes after a vote can restart,
+forget the vote, and vote a second time in the same term. `Node.restart` here
+keeps those three fields and resets everything else, as a disk would.
+
+[Implement From Scratch](https://website-seven-murex-43.vercel.app/raft-c)
+builds Raft in C, from a state machine with no I/O to a server with clients.
+
+Next: [log replication](/learn/raft/replication/).
