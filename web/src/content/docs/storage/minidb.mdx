@@ -45,9 +45,9 @@ never changes. So the parse is: expect `SELECT`, take a word, expect `FROM`,
 take a word. Compare it with the [recursive descent
 parser](/learn/tiny-lang/parser/) in the language section.
 
-That parser needed one function for each level of precedence, because
-arithmetic nests. A SQL `WHERE` clause also nests once it has `AND`, `OR` and
-parentheses. At that point, this parser must become that parser.
+That parser needed one function for each level of precedence, because arithmetic
+nests. A SQL `WHERE` clause also nests once it has `AND`, `OR` and parentheses.
+At that point, this parser must become that parser.
 
 **The parser refused four bad queries, and one of them was a `DELETE`.** The
 parser has no special rule against a delete. It expected the word `SELECT` and
@@ -58,9 +58,9 @@ query. That is what "SQL subset" means.
 
 Suppose `role` has an index. Should `WHERE role = engineer` use it?
 
-Probably not. Three of the eight rows match. So the index needs one read of
-the index and three jumps into the table. A scan is one straight pass that
-reads the rows in order. Disks and caches much prefer the straight pass.
+Probably not. Three of the eight rows match. So the index needs one read of the
+index and three jumps into the table. A scan is one straight pass that reads the
+rows in order. Disks and caches much prefer the straight pass.
 
 Real planners decide this with **statistics**:
 
@@ -80,20 +80,19 @@ statistics, a planner cannot know whether a filter does that.
 The planner picks the index for `WHERE id = 3`, because `id` has an index. What
 must the planner know to handle `WHERE id = 3 AND role = engineer`?
 
-Either condition can drive the plan. The other condition then becomes a check
-on the rows that the first one finds. So the planner must pick one of two
-plans:
+Either condition can drive the plan. The other condition then becomes a check on
+the rows that the first one finds. So the planner must pick one of two plans:
 
 - Use the `id` index, and check `role` on the one row that it finds.
 - Read every row, and check both conditions.
 
 The planner should pick the first plan, because `id` picks out fewer rows.
 
-With two indexes, the choice is harder. With a join, the choice becomes the
-main problem of query optimisation. The number of possible plans grows very
-fast with the number of tables: for ten tables, there are millions of join
-orders. So planners search, and do not list every plan. Because of the search,
-the same query can get a different plan on a different day.
+With two indexes, the choice is harder. With a join, the choice becomes the main
+problem of query optimisation. The number of possible plans grows very fast with
+the number of tables: for ten tables, there are millions of join orders. So
+planners search, and do not list every plan. Because of the search, the same
+query can get a different plan on a different day.
 
 ## The end of this section
 
@@ -101,5 +100,5 @@ These five chapters built append-only records, a lock, an index, a write-ahead
 log and a query planner. Every database has these parts.
 
 If you would rather use these parts than build them, the database recipes
-connect to SQLite, Redis and PostgreSQL from Zig. The ORM builds the layer
-above them.
+connect to SQLite, Redis and PostgreSQL from Zig. The ORM builds the layer above
+them.

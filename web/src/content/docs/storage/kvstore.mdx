@@ -26,33 +26,33 @@ note.
 
 ## What the program did
 
-**After a clean shutdown, the program replayed all four records.** It built
-the store in memory again from the log alone. So the log is the database. The
-store in memory is only a fast copy of the log.
+**After a clean shutdown, the program replayed all four records.** It built the
+store in memory again from the log alone. So the log is the database. The store
+in memory is only a fast copy of the log.
 
 **The crash lost one record: the record that was half written.** To act like a
 power failure, the program cut the end off the log. The last line then had no
 newline. The replay stopped at that line, and the first three records were
-correct. Key `c` is not in the store, and that is correct. Its write did not finish, so
-the write did not happen.
+correct. Key `c` is not in the store, and that is correct. Its write did not
+finish, so the write did not happen.
 
 This is why a WAL works. The program only adds to the end of the file. So when
-the process stops, a half-written record can only be at the **end**. A record
-is complete only when its newline is on the disk. No write touches the records
+the process stops, a half-written record can only be at the **end**. A record is
+complete only when its newline is on the disk. No write touches the records
 before it, so they stay as they were.
 
 **The checksum found the changed byte, and the replay stopped.** The newline
-cannot find this problem. The record still ends in a newline, but its content
-is wrong. Only the checksum shows the problem.
+cannot find this problem. The record still ends in a newline, but its content is
+wrong. Only the checksum shows the problem.
 
-The stop has a cost. Records three and four were readable, but the replay
-did not use them. That is on purpose. A log is a list of changes in order, and
-a later record can depend on the record that was lost. If you apply the records
+The stop has a cost. Records three and four were readable, but the replay did
+not use them. That is on purpose. A log is a list of changes in order, and a
+later record can depend on the record that was lost. If you apply the records
 after the damage, you get a store that never existed.
 
-A store without its last records is the better result. You can see that
-those records are not there. A store built from whatever records were readable looks correct, and
-you cannot tell that it is wrong.
+A store without its last records is the better result. You can see that those
+records are not there. A store built from whatever records were readable looks
+correct, and you cannot tell that it is wrong.
 
 ## What this program cannot show you
 
@@ -61,20 +61,20 @@ which is memory that the operating system owns. The kernel copies them to the
 disk later, at a time that it chooses. If the power fails before that copy, the
 write is lost. After recovery, the log shows that the write never happened.
 
-`fsync` means "put this on the disk now, and do not return until it is there".
-A WAL without `fsync` keeps your data safe when your process stops. It does not
+`fsync` means "put this on the disk now, and do not return until it is there". A
+WAL without `fsync` keeps your data safe when your process stops. It does not
 keep it safe when the whole computer stops. `fsync` is also slow. So databases
 let you choose: a safe setting that calls `fsync` often, or a fast setting that
 calls it less.
 
 This page cannot show `fsync`, because there is no disk here. The code above is
-the complete method. It does not give the promise that the data is on the
-disk.
+the complete method. It does not give the promise that the data is on the disk.
 
 ## Check yourself
 
 The log grows forever. Each `set` adds a line, even for a key that the program
-wrote a thousand times. In a real system, what stops the log from using all of the disk?
+wrote a thousand times. In a real system, what stops the log from using all of
+the disk?
 
 The answer is a **checkpoint**. A checkpoint is a saved copy of the whole store
 at one moment. To recover, the program loads the last checkpoint. Then it
@@ -88,8 +88,8 @@ dead records. In an LSM tree, the name of that clean-up is compaction.
 
 ## If you know C
 
-In C, you call `write` and then `fsync`. Two things can go wrong: the order,
-and a success that is not true.
+In C, you call `write` and then `fsync`. Two things can go wrong: the order, and
+a success that is not true.
 
 **The order.** The log record must reach the disk **before** the change that it
 describes. Before, not at the same time. Suppose the program updates the
@@ -105,11 +105,10 @@ when the data was not yet safe on the disk. This happened on some mixes of
 filesystem, disk controller and drive with write caching turned on. The
 PostgreSQL project found a related problem and wrote about it publicly.
 
-What a
-kernel did after a failed `fsync` also changed between kernel versions, and some
-versions could lose data without any error. So `fsync` alone does not make data
-safe. The filesystem, the controller and the drive must also keep their
-promise.
+What a kernel did after a failed `fsync` also changed between kernel versions,
+and some versions could lose data without any error. So `fsync` alone does not
+make data safe. The filesystem, the controller and the drive must also keep
+their promise.
 
 [Implement From Scratch](https://website-seven-murex-43.vercel.app/kv-store-c)
 builds the same kind of store in C. Its store speaks the Redis protocol and
