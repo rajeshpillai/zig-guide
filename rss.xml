@@ -1,0 +1,460 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Zig Guide Live</title>
+    <link>https://www.ziglang.in/learn/</link>
+    <description>A Zig tutorial and cookbook. Each build compiles and runs every snippet against current Zig master, and the snippets run in your browser as WebAssembly.</description>
+    <language>en</language>
+    <atom:link href="https://www.ziglang.in/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Expressions to x86-64</title>
+      <link>https://www.ziglang.in/learn/c-compiler/expressions/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/c-compiler/expressions/</guid>
+      <description>A compiler for int main() with variables and arithmetic. It writes real x86-64 assembly, and an emulator in the same program runs that assembly in this page.</description>
+      <category>A C Compiler</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 18:09:18 GMT</pubDate>
+    </item>
+    <item>
+      <title>Control Flow and Calls</title>
+      <link>https://www.ziglang.in/learn/c-compiler/functions/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/c-compiler/functions/</guid>
+      <description>if, while and for become compares and jumps to labels. A call puts its arguments in six registers. The System V ABI also requires the stack at a multiple of 16 bytes.</description>
+      <category>A C Compiler</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 18:09:18 GMT</pubDate>
+    </item>
+    <item>
+      <title>Types, Pointers and Arrays</title>
+      <link>https://www.ziglang.in/learn/c-compiler/pointers/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/c-compiler/pointers/</guid>
+      <description>Each expression gets a type. An int is 4 bytes and a pointer is 8. The expression p + 1 moves by one element. The compiler refuses an expression whose types do not fit.</description>
+      <category>A C Compiler</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 18:09:18 GMT</pubDate>
+    </item>
+    <item>
+      <title>Caching and Trust</title>
+      <link>https://www.ziglang.in/learn/dns/cache/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/dns/cache/</guid>
+      <description>A cache with TTLs turns most lookups into no queries at all. It also gives an attacker something to poison, so the resolver checks the id, the port, the question and the zone of every reply.</description>
+      <category>A DNS Resolver</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 18:09:18 GMT</pubDate>
+    </item>
+    <item>
+      <title>The DNS Message</title>
+      <link>https://www.ziglang.in/learn/dns/message/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/dns/message/</guid>
+      <description>A DNS query is a few dozen bytes. Build one, build the answer with name compression, parse both back, and refuse the bad messages that a parser must expect.</description>
+      <category>A DNS Resolver</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 18:09:18 GMT</pubDate>
+    </item>
+    <item>
+      <title>Iterative Resolution</title>
+      <link>https://www.ziglang.in/learn/dns/resolver/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/dns/resolver/</guid>
+      <description>No server knows every name. A resolver asks the root, follows referrals to the server that knows, and resolves a server's own address when a referral has no glue.</description>
+      <category>A DNS Resolver</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 18:09:18 GMT</pubDate>
+    </item>
+    <item>
+      <title>TCP Segments and the Handshake</title>
+      <link>https://www.ziglang.in/learn/tcp-ip/handshake/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/tcp-ip/handshake/</guid>
+      <description>The TCP header and its checksum, sequence numbers that count bytes, and the states of one connection from the handshake to TIME-WAIT. A closed port answers with a reset.</description>
+      <category>A TCP/IP Stack</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 18:09:18 GMT</pubDate>
+    </item>
+    <item>
+      <title>IPv4, ICMP and the Checksum</title>
+      <link>https://www.ziglang.in/learn/tcp-ip/ip/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/tcp-ip/ip/</guid>
+      <description>Build an IPv4 packet and an ICMP echo as bytes, and send them through two routers. The Internet checksum catches a flipped bit, and the TTL field gives a small traceroute.</description>
+      <category>A TCP/IP Stack</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 18:09:18 GMT</pubDate>
+    </item>
+    <item>
+      <title>Loss, Order and Retransmission</title>
+      <link>https://www.ziglang.in/learn/tcp-ip/reliable/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/tcp-ip/reliable/</guid>
+      <description>Send 120 bytes over a link that loses and reorders segments. A timer that doubles, three duplicate acks, a buffer that puts bytes back in order, and a window that a slow reader can shut.</description>
+      <category>A TCP/IP Stack</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 18:09:18 GMT</pubDate>
+    </item>
+    <item>
+      <title>Leader Election</title>
+      <link>https://www.ziglang.in/learn/raft/election/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/raft/election/</guid>
+      <description>Five servers must agree on one leader, with no clock they share and a network that loses messages. Terms, votes and random timeouts, in a simulation that one seed controls.</description>
+      <category>Raft Consensus</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 17:48:28 GMT</pubDate>
+    </item>
+    <item>
+      <title>Log Replication</title>
+      <link>https://www.ziglang.in/learn/raft/replication/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/raft/replication/</guid>
+      <description>The leader copies a log of commands to the others. A majority of copies commits an entry. A leader without a majority loses what it wrote, and a restarted node catches up.</description>
+      <category>Raft Consensus</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 17:48:28 GMT</pubDate>
+    </item>
+    <item>
+      <title>Testing Raft</title>
+      <link>https://www.ziglang.in/learn/raft/testing/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/raft/testing/</guid>
+      <description>Run a hundred seeds of crashes, cut links and lost messages, and check the safety rules after every tick. Then turn one rule off and let the test find the failure, with the seed that repeats it.</description>
+      <category>Raft Consensus</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 17:48:28 GMT</pubDate>
+    </item>
+    <item>
+      <title>Blocks and Inodes</title>
+      <link>https://www.ziglang.in/learn/file-system/blocks/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/file-system/blocks/</guid>
+      <description>A disk is an array of numbered blocks. A file is an inode that lists some of them, and two bitmaps say which blocks and inodes are free.</description>
+      <category>A File System</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 17:28:09 GMT</pubDate>
+    </item>
+    <item>
+      <title>Directories and Paths</title>
+      <link>https://www.ziglang.in/learn/file-system/directories/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/file-system/directories/</guid>
+      <description>A directory is a file of names and inode numbers. A path is a walk from the root, a hard link is a second name, and a file goes away with its last name.</description>
+      <category>A File System</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 17:28:09 GMT</pubDate>
+    </item>
+    <item>
+      <title>Crashes and fsck</title>
+      <link>https://www.ziglang.in/learn/file-system/fsck/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/file-system/fsck/</guid>
+      <description>Save the disk to an image file and mount it again. Then stop between two writes, see which crashes lose space and which lose data, and repair what a checker can.</description>
+      <category>A File System</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 17:28:09 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Bump Allocator</title>
+      <link>https://www.ziglang.in/learn/memory-allocators/bump/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/memory-allocators/bump/</guid>
+      <description>An allocator is four functions behind one pointer. The simplest version moves an offset forward, and frees everything at once.</description>
+      <category>Memory Allocators</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 16:56:42 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Free List</title>
+      <link>https://www.ziglang.in/learn/memory-allocators/free-list/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/memory-allocators/free-list/</guid>
+      <description>Keep the free blocks in a list, take the first block that fits, and join neighbours when they return. Then see how a heap with free space can still fail.</description>
+      <category>Memory Allocators</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 16:56:42 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Slab Allocator</title>
+      <link>https://www.ziglang.in/learn/memory-allocators/slab/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/memory-allocators/slab/</guid>
+      <description>Cut a page into equal slots. An allocation is then one pop from a list and a free is one push, with no search. Size classes make it general.</description>
+      <category>Memory Allocators</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 16:56:42 GMT</pubDate>
+    </item>
+    <item>
+      <title>Parse a Pipeline</title>
+      <link>https://www.ziglang.in/learn/terminal/pipeline/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/terminal/pipeline/</guid>
+      <description>Change one line into commands, pipes and redirections, and report the lines that make no sense. No process starts yet.</description>
+      <category>Survive the Terminal</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 16:41:30 GMT</pubDate>
+    </item>
+    <item>
+      <title>The Read-Eval-Print Loop</title>
+      <link>https://www.ziglang.in/learn/terminal/repl/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/terminal/repl/</guid>
+      <description>Four steps and two ways to stop. Programmers often get the stop wrong.</description>
+      <category>Survive the Terminal</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 16:41:30 GMT</pubDate>
+    </item>
+    <item>
+      <title>Run a Pipeline</title>
+      <link>https://www.ziglang.in/learn/terminal/shell/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/terminal/shell/</guid>
+      <description>Make a pipe between each two commands, open the redirection files, start every command, and wait for all of them. Then the builtins that a child cannot do.</description>
+      <category>Survive the Terminal</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 16:41:30 GMT</pubDate>
+    </item>
+    <item>
+      <title>A B+Tree</title>
+      <link>https://www.ziglang.in/learn/storage/btree/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/storage/btree/</guid>
+      <description>The index behind most databases. It stays short however the keys arrive, and each level costs one page read.</description>
+      <category>Data and Storage</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 16:24:34 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Query Engine</title>
+      <link>https://www.ziglang.in/learn/storage/minidb/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/storage/minidb/</guid>
+      <description>The parser asks what. The planner asks how, and the planner does the real work of a database.</description>
+      <category>Data and Storage</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 16:24:34 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Calling Convention</title>
+      <link>https://www.ziglang.in/learn/tiny-lang/calls/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/tiny-lang/calls/</guid>
+      <description>Where the arguments go, which side removes them, and how the machine returns to the caller.</description>
+      <category>Tiny Language</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:52:53 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Garbage Collector</title>
+      <link>https://www.ziglang.in/learn/tiny-lang/gc/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/tiny-lang/gc/</guid>
+      <description>Start from the roots, mark every value that the program can still reach, and free the rest. A cycle is no problem.</description>
+      <category>Tiny Language</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:52:53 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Virtual Machine</title>
+      <link>https://www.ziglang.in/learn/tiny-lang/vm/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/tiny-lang/vm/</guid>
+      <description>Fetch, decode, execute. A loop over an array, with no tree.</description>
+      <category>Tiny Language</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:44:26 GMT</pubDate>
+    </item>
+    <item>
+      <title>ls</title>
+      <link>https://www.ziglang.in/learn/unix-tools/ls/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/unix-tools/ls/</guid>
+      <description>A directory is a list of names. ls sorts the names, puts them in columns, and asks stat for the rest.</description>
+      <category>Unix Tools</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:44:26 GMT</pubDate>
+    </item>
+    <item>
+      <title>make</title>
+      <link>https://www.ziglang.in/learn/unix-tools/make/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/unix-tools/make/</guid>
+      <description>A dependency graph, a topological order, and a comparison of timestamps.</description>
+      <category>Unix Tools</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:44:26 GMT</pubDate>
+    </item>
+    <item>
+      <title>printf</title>
+      <link>https://www.ziglang.in/learn/unix-tools/printf/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/unix-tools/printf/</guid>
+      <description>How to change a number into text, one digit at a time, from the last digit to the first.</description>
+      <category>Unix Tools</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:44:26 GMT</pubDate>
+    </item>
+    <item>
+      <title>Serve Many Clients</title>
+      <link>https://www.ziglang.in/learn/networking/many-clients/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/networking/many-clients/</guid>
+      <description>One handler for each connection through Io, thus the same source runs with threads and without threads.</description>
+      <category>Networking</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:27:06 GMT</pubDate>
+    </item>
+    <item>
+      <title>Failure Is Ordinary</title>
+      <link>https://www.ziglang.in/learn/networking/network-errors/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/networking/network-errors/</guid>
+      <description>The end of a stream is not an error, and a truncated message can look like a good message.</description>
+      <category>Networking</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:27:06 GMT</pubDate>
+    </item>
+    <item>
+      <title>A TCP Round Trip</title>
+      <link>https://www.ziglang.in/learn/networking/tcp-echo/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/networking/tcp-echo/</guid>
+      <description>Listen, connect, and echo through std.Io.net, all in one process.</description>
+      <category>Networking</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:27:06 GMT</pubDate>
+    </item>
+    <item>
+      <title>What a Socket Is</title>
+      <link>https://www.ziglang.in/learn/networking/what-is-a-socket/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/networking/what-is-a-socket/</guid>
+      <description>An address, a mode, and a handle that you read and write like a file.</description>
+      <category>Networking</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:27:06 GMT</pubDate>
+    </item>
+    <item>
+      <title>String Primitives</title>
+      <link>https://www.ziglang.in/learn/terminal/strings/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/terminal/strings/</guid>
+      <description>strlen, compare, copy and trim, written out. The off-by-one error occurs in these functions.</description>
+      <category>Survive the Terminal</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:24:59 GMT</pubDate>
+    </item>
+    <item>
+      <title>Tokenize a Command Line</title>
+      <link>https://www.ziglang.in/learn/terminal/tokenize/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/terminal/tokenize/</guid>
+      <description>Change &quot;ls -la /tmp&quot; into the argv that a shell needs, and copy nothing.</description>
+      <category>Survive the Terminal</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:24:59 GMT</pubDate>
+    </item>
+    <item>
+      <title>cat</title>
+      <link>https://www.ziglang.in/learn/unix-tools/cat/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/unix-tools/cat/</guid>
+      <description>A loop around one fixed buffer. For this reason, cat can copy a file that is larger than memory.</description>
+      <category>Unix Tools</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:24:59 GMT</pubDate>
+    </item>
+    <item>
+      <title>cut</title>
+      <link>https://www.ziglang.in/learn/unix-tools/cut/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/unix-tools/cut/</guid>
+      <description>How to split a line at a delimiter, and the edge cases that decide if the split is correct.</description>
+      <category>Unix Tools</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:24:59 GMT</pubDate>
+    </item>
+    <item>
+      <title>grep</title>
+      <link>https://www.ziglang.in/learn/unix-tools/grep/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/unix-tools/grep/</guid>
+      <description>Search is a loop over start positions, and the exit code is the answer.</description>
+      <category>Unix Tools</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:24:59 GMT</pubDate>
+    </item>
+    <item>
+      <title>sort</title>
+      <link>https://www.ziglang.in/learn/unix-tools/sort/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/unix-tools/sort/</guid>
+      <description>To sort lines is easy. To own the lines is the part that has a cost.</description>
+      <category>Unix Tools</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:24:59 GMT</pubDate>
+    </item>
+    <item>
+      <title>wc</title>
+      <link>https://www.ziglang.in/learn/unix-tools/wc/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/unix-tools/wc/</guid>
+      <description>To count words, count each time that the input goes into a word.</description>
+      <category>Unix Tools</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:24:59 GMT</pubDate>
+    </item>
+    <item>
+      <title>Form Bodies</title>
+      <link>https://www.ziglang.in/learn/web-server/forms/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/web-server/forms/</guid>
+      <description>The same encoding as a query string, but in the body, where it can be much larger.</description>
+      <category>Web Server</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:18:43 GMT</pubDate>
+    </item>
+    <item>
+      <title>File Uploads</title>
+      <link>https://www.ziglang.in/learn/web-server/multipart/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/web-server/multipart/</guid>
+      <description>A format where the client selects the delimiter, and a filename that you cannot trust until you check it.</description>
+      <category>Web Server</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:18:43 GMT</pubDate>
+    </item>
+    <item>
+      <title>Parse an HTTP Request</title>
+      <link>https://www.ziglang.in/learn/web-server/request/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/web-server/request/</guid>
+      <description>A request line, some headers, a blank line. The blank line is the difficult part.</description>
+      <category>Web Server</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:18:43 GMT</pubDate>
+    </item>
+    <item>
+      <title>Routes and Query Strings</title>
+      <link>https://www.ziglang.in/learn/web-server/routes/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/web-server/routes/</guid>
+      <description>All text after the question mark, and the dispatch table that ignores that text.</description>
+      <category>Web Server</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:18:43 GMT</pubDate>
+    </item>
+    <item>
+      <title>An HTTP Server</title>
+      <link>https://www.ziglang.in/learn/web-server/server/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/web-server/server/</guid>
+      <description>The parser from the last chapter, with a socket in front of the parser.</description>
+      <category>Web Server</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:18:43 GMT</pubDate>
+    </item>
+    <item>
+      <title>Cookies and Sessions</title>
+      <link>https://www.ziglang.in/learn/web-server/sessions/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/web-server/sessions/</guid>
+      <description>A cookie is a string that the client stores and sends back. All the rest is policy.</description>
+      <category>Web Server</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:18:43 GMT</pubDate>
+    </item>
+    <item>
+      <title>Serve Files Safely</title>
+      <link>https://www.ziglang.in/learn/web-server/static/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/web-server/static/</guid>
+      <description>Decode first, then check. The opposite order is the bug.</description>
+      <category>Web Server</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:18:43 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Template Engine</title>
+      <link>https://www.ziglang.in/learn/web-server/templates/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/web-server/templates/</guid>
+      <description>Substitution is the easy half. Escaping by default is the more difficult half.</description>
+      <category>Web Server</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:18:43 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Bytecode Compiler</title>
+      <link>https://www.ziglang.in/learn/tiny-lang/compiler/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/tiny-lang/compiler/</guid>
+      <description>The compiler walks the same tree one time at compile time, not one time for each run.</description>
+      <category>Tiny Language</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:13:31 GMT</pubDate>
+    </item>
+    <item>
+      <title>Functions and Frames</title>
+      <link>https://www.ziglang.in/learn/tiny-lang/functions/</link>
+      <guid isPermaLink="true">https://www.ziglang.in/learn/tiny-lang/functions/</guid>
+      <description>A call needs a place for its own variables, and a way to return to the caller.</description>
+      <category>Tiny Language</category>
+      <dc:creator>Rajesh Pillai</dc:creator>
+      <pubDate>Tue, 08 Dec 2026 15:13:31 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
