@@ -4,8 +4,8 @@
  * Two attributes on <html> decide what a reader sees, and they are
  * independent. `data-theme` narrows `color-scheme` and so picks a column out
  * of every `light-dark()` pair; `data-palette` picks which set of pairs is in
- * force. Neither one reaches into the other, which is why four palettes give
- * eight looks and why no palette can be reached in one mode only.
+ * force. Neither one reaches into the other, which is why six palettes give
+ * twelve looks and why no palette can be reached in one mode only.
  *
  * The default is the absence of the attribute rather than a value of it, the
  * same as the theme: an untouched page is Studio in its light column, and
@@ -21,7 +21,7 @@
 const KEY = "palette";
 
 /** Every name a block in `global.css` actually defines. */
-const PALETTES = ["studio", "paper", "zig", "nord"] as const;
+const PALETTES = ["studio", "paper", "zig", "nord", "washi", "arcade"] as const;
 type Palette = (typeof PALETTES)[number];
 
 const isPalette = (v: unknown): v is Palette =>

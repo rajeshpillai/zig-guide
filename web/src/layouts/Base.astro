@@ -5,6 +5,7 @@ import { ANALYTICS_ID } from "../analytics";
 import { festivalForBuild } from "../festivals";
 import { CHANNELS, channelUrl } from "../channels";
 import { navTracks, pageHref } from "../nav";
+import { sectionHue } from "../tracks";
 import { SITE_NAME, SITE_DESCRIPTION, AUTHOR, OG_IMAGE, REPO_URL } from "../seo";
 import "../styles/global.css";
 
@@ -112,12 +113,16 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
 // the first. Pages outside the chapters (home, privacy) match nothing, and a
 // sidebar of entirely closed headings gives a first-time reader nothing to
 // click.
-const openSlug =
-  sectionList.find((section) => current.includes(`/${section.slug}/`))?.slug ??
-  sectionList[0]?.slug;
+const pageSection = sectionList.find((section) =>
+  current.includes(`/${section.slug}/`),
+)?.slug;
+const openSlug = pageSection ?? sectionList[0]?.slug;
+// The Arcade palette colours a page by its section. Pages outside every
+// section carry no hue and keep the palette's own accent.
+const pageHue = pageSection ? sectionHue(pageSection) : undefined;
 ---
 
-<html lang="en">
+<html lang="en" data-hue={pageHue}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -152,23 +157,61 @@ const openSlug =
         is required: with JS off `color-scheme: light dark` follows the
         reader's system setting, and the toggle never appears. */}
     <script is:inline>
-      try {
-        const saved = localStorage.getItem("theme");
-        if (saved === "light" || saved === "dark") {
-          document.documentElement.dataset.theme = saved;
-        }
-        // The palette is the second axis and is restored the same way and in
-        // the same breath, because a page that painted the right mode and the
-        // wrong palette would flash just as badly as one that painted neither.
+      {
+        const root = document.documentElement;
+        const THEMES = ["light", "dark"];
         // "studio" is the absence of the attribute rather than a value of it,
         // so the default palette costs no write and no read can revive a name
         // that no block in the stylesheet defines.
-        const palette = localStorage.getItem("palette");
-        if (palette === "paper" || palette === "zig" || palette === "nord") {
-          document.documentElement.dataset.palette = palette;
+        const PALETTES = ["studio", "paper", "zig", "nord", "washi", "arcade"];
+        const apply = (theme, palette) => {
+          if (THEMES.includes(theme)) root.dataset.theme = theme;
+          if (palette === "studio") delete root.dataset.palette;
+          else if (PALETTES.includes(palette)) root.dataset.palette = palette;
+        };
+
+        // A shared link can carry a look: `?theme=dark&palette=washi`. It wins
+        // over what is stored and is stored in turn, because a look that held
+        // for one page and was gone on the next click would read as a bug.
+        // The parameters are then taken off the address bar, so a reload or a
+        // bookmark cannot undo a choice the reader makes later in the picker.
+        const params = new URLSearchParams(location.search);
+        const fromUrl = {
+          theme: params.get("theme"),
+          palette: params.get("palette"),
+        };
+
+        try {
+          // The palette is restored with the theme and in the same breath,
+          // because a page that painted the right mode and the wrong palette
+          // would flash just as badly as one that painted neither.
+          apply(localStorage.getItem("theme"), localStorage.getItem("palette"));
+        } catch {
+          // Private mode: no stored choice, so the default stands.
         }
-      } catch {
-        // Private mode: the system setting decides, which is the default.
+
+        apply(fromUrl.theme, fromUrl.palette);
+        let changed = false;
+        for (const [key, list] of [["theme", THEMES], ["palette", PALETTES]]) {
+          if (!params.has(key)) continue;
+          if (list.includes(fromUrl[key])) {
+            try {
+              localStorage.setItem(key, fromUrl[key]);
+            } catch {
+              // Private mode: the link's look holds for this page only.
+            }
+          }
+          params.delete(key);
+          changed = true;
+        }
+        if (changed) {
+          const query = params.toString();
+          history.replaceState(
+            history.state,
+            "",
+            location.pathname + (query ? "?" + query : "") + location.hash,
+          );
+        }
       }
     </script>
 
@@ -484,6 +527,7 @@ const openSlug =
             <details
               class="nav-group"
               data-nav-key={section.slug}
+              data-hue={sectionHue(section.slug)}
               open={section.slug === openSlug}
             >
               <summary>
@@ -653,6 +697,8 @@ const openSlug =
             ["paper", "Paper"],
             ["zig", "Zig"],
             ["nord", "Nord"],
+            ["washi", "Washi"],
+            ["arcade", "Arcade"],
           ].map(([id, label]) => (
             <button
               class="palette-swatch"

@@ -15,6 +15,7 @@
  */
 import Base from "../layouts/Base.astro";
 import { navTracks, pageHref } from "../nav";
+import { sectionHue } from "../tracks";
 import { SECTIONS, SITE_NAME, AUTHOR } from "../seo";
 
 const tracks = await navTracks();
@@ -74,7 +75,7 @@ const schema = {
           <p class="track-blurb">{track.blurb}</p>
           <ul class="section-index">
             {track.sections.map((section) => (
-              <li>
+              <li data-hue={sectionHue(section.slug)}>
                 <a href={pageHref(section.slug)}>{section.title}</a>
                 {section.tag && <span class="nav-tag">{section.tag}</span>}
                 <span>

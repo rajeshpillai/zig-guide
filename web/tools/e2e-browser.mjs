@@ -922,13 +922,13 @@ const THEME_PAGES = [
  * overlap: a pair that clears AA in Zig dark says nothing about the same pair
  * in Nord dark, where a lighter accent sits on a lighter surface.
  *
- * One page load serves all six, and that is not a shortcut. Nothing here
+ * One page load serves all twelve, and that is not a shortcut. Nothing here
  * measures loading; it reads computed styles, and both attributes are pure CSS
  * switches that the browser has fully resolved by the time the next evaluate
- * runs. Reloading per combination would have turned 8 loads into 24 to learn
+ * runs. Reloading per combination would have turned 4 loads into 48 to learn
  * the same thing.
  */
-const PALETTES = ["studio", "paper", "zig", "nord"];
+const PALETTES = ["studio", "paper", "zig", "nord", "washi", "arcade"];
 
 let contrastChecks = 0;
 for (const href of THEME_PAGES) {
@@ -1163,11 +1163,11 @@ let pickerChecks = 0;
   });
   pickerChecks++;
   if (!wired.revealed) failures.push("palette picker: never revealed by its script");
-  if (wired.count !== 4) failures.push(`palette picker: ${wired.count} swatches, expected 4`);
+  if (wired.count !== 6) failures.push(`palette picker: ${wired.count} swatches, expected 6`);
   if (wired.pressed !== 1) failures.push(`palette picker: ${wired.pressed} pressed, expected 1`);
   if (wired.attr !== null) failures.push(`palette picker: default wrote data-palette="${wired.attr}"`);
 
-  for (const id of ["nord", "zig", "paper", "studio"]) {
+  for (const id of ["nord", "zig", "paper", "washi", "arcade", "studio"]) {
     await page.click(`[data-palette-set="${id}"]`);
     const after = await page.evaluate((chosen) => {
       const button = document.querySelector(`[data-palette-set="${chosen}"]`);
@@ -1214,6 +1214,42 @@ let pickerChecks = 0;
   pickerChecks++;
   if (junk !== null) failures.push(`palette picker: accepted unknown palette "${junk}"`);
   await page.evaluate(() => localStorage.removeItem("palette"));
+
+  // A shared link carries a look: the query string applies it before first
+  // paint, stores it so the next page keeps it, and leaves the address bar.
+  await page.goto(BASE + href + "?theme=dark&palette=washi#top", { waitUntil: "domcontentloaded" });
+  const linked = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme ?? null,
+    palette: document.documentElement.dataset.palette ?? null,
+    stored: [localStorage.getItem("theme"), localStorage.getItem("palette")].join(","),
+    search: location.search,
+    hash: location.hash,
+  }));
+  pickerChecks++;
+  if (linked.theme !== "dark" || linked.palette !== "washi") {
+    failures.push(`look from URL: got theme=${linked.theme} palette=${linked.palette}`);
+  }
+  if (linked.stored !== "dark,washi") failures.push(`look from URL: stored "${linked.stored}"`);
+  if (linked.search !== "" || linked.hash !== "#top") {
+    failures.push(`look from URL: address left as "${linked.search}${linked.hash}"`);
+  }
+
+  // `palette=studio` has to clear a stored palette, and a junk value must
+  // neither reach <html> nor overwrite what is stored.
+  await page.goto(BASE + href + "?palette=studio&theme=sepia", { waitUntil: "domcontentloaded" });
+  const reset = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme ?? null,
+    palette: document.documentElement.dataset.palette ?? null,
+    stored: [localStorage.getItem("theme"), localStorage.getItem("palette")].join(","),
+  }));
+  pickerChecks++;
+  if (reset.palette !== null || reset.theme !== "dark" || reset.stored !== "dark,studio") {
+    failures.push(`look from URL: studio/junk gave ${JSON.stringify(reset)}`);
+  }
+  await page.evaluate(() => {
+    localStorage.removeItem("palette");
+    localStorage.removeItem("theme");
+  });
 }
 
 /*

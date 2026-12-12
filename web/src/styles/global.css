@@ -92,6 +92,18 @@
   --accent-zig: light-dark(#8a5400, #f7a41d); /* Zig amber */
   --accent-nord: light-dark(#40618c, #96cbda); /* Nord Frost */
   --accent-paper: light-dark(#7a4a12, #e0a256); /* sepia ink */
+  --accent-washi: light-dark(#9a2b16, #f59c78); /* shu vermilion */
+  --accent-arcade: light-dark(#b8155a, #ff70c8); /* neon pink */
+  /* Arcade's eight section hues. Here rather than in its block for the same
+     reason as the accents above: the picker's swatch shows them all. */
+  --hue-0: light-dark(#b00e28, #ff6d86); /* red */
+  --hue-1: light-dark(#9a3e00, #ff9a3d); /* orange */
+  --hue-2: light-dark(#715700, #ffd93d); /* yellow */
+  --hue-3: light-dark(#0e6733, #3ddc84); /* green */
+  --hue-4: light-dark(#006275, #3de0f0); /* cyan */
+  --hue-5: light-dark(#1d58c4, #7aaeff); /* blue */
+  --hue-6: light-dark(#7338c8, #c792ff); /* violet */
+  --hue-7: light-dark(#b8155a, #ff70c8); /* pink */
   --accent: var(--accent-studio);
   --on-accent: light-dark(#ffffff, #111213);
   --ok: light-dark(#0f7340, #4ed08a);
@@ -237,6 +249,131 @@
   --err: light-dark(#cf222e, #f85149);
   --fresh: light-dark(#00a63e, #3ddc84);
   --shadow: light-dark(0 12px 32px rgb(31 35 40 / 0.16), 0 12px 32px rgb(0 0 0 / 0.45));
+}
+
+/*
+ * Washi. Traditional Japanese colours: washi paper under indigo-tinted sumi
+ * ink in the light column, kon (deep indigo) in the dark one, and shu
+ * vermilion as the accent. Indigo is the colour people expect first, but Nord
+ * already owns the cool blue accent, so here indigo is the ground and
+ * vermilion is the mark.
+ *
+ * Shu on washi is about 3.9:1, so like Zig amber it cannot be link text as it
+ * stands. `--accent-washi` darkens the light half towards beni-kaba until it
+ * clears AA on every surface and on the accent-tinted pill. The dark half is
+ * lifted for the same pill on `--raised`.
+ */
+:root[data-palette="washi"] {
+  --bg: light-dark(#f8f5ec, #141a2a);
+  --surface: light-dark(#efeadd, #1b2336);
+  --raised: light-dark(#e5dfce, #253049);
+  --sunken: light-dark(#f3efe4, #0e1320);
+  --border: light-dark(#d9d1bd, #2f3a55);
+  --text: light-dark(#1e2838, #ede6d6);
+  --muted: light-dark(#525a6a, #a9b0c2);
+  --accent: var(--accent-washi);
+  --panel: var(--bg);
+  --on-accent: light-dark(#f8f5ec, #141a2a);
+  --ok: light-dark(#3f6a25, #a3c27a);
+  --err: light-dark(#9b1c3a, #f29aab);
+  --fresh: light-dark(#4f7d2f, #a8d07a);
+  --shadow: light-dark(0 12px 32px rgb(30 40 56 / 0.16), 0 12px 32px rgb(5 8 16 / 0.55));
+}
+
+/*
+ * Arcade. A Japanese game centre: a clean light column, a near-black one
+ * with a violet cast for the night, and neon. Each guide section wears its
+ * own hue, so the sidebar reads as a row of coloured cartridges and a page
+ * tells you where you are before you read its breadcrumb.
+ *
+ * The hue is `data-hue`, written by `sectionHue()` in tracks.ts on <html>
+ * for a page inside a section, on each sidebar section and on each row of
+ * /learn/. It cycles over eight colours in reading order, so neighbours never
+ * match and a new section needs no entry here. The attribute is inert on
+ * every other palette. Pages outside every section keep neon pink.
+ *
+ * Only `--accent` moves per hue, and on-accent text is the same for all of
+ * them: white in the light column, the page black in the dark one. Neon on
+ * white cannot be link text, so the light column is the same eight hues
+ * taken dark enough to clear AA on every surface and on the 12% accent pill
+ * (4.6:1 at the worst, pink and blue). The dark column is the neon itself.
+ */
+:root[data-palette="arcade"] {
+  --bg: light-dark(#fbfaff, #0f0d17);
+  --surface: light-dark(#ffffff, #17141f);
+  --raised: light-dark(#f1eff8, #221e2d);
+  --sunken: light-dark(#f5f4fa, #0a0910);
+  --panel: light-dark(#f6f5fb, #13111b);
+  --border: light-dark(#e2dfec, #2e2940);
+  --text: light-dark(#1a1726, #f1eefa);
+  --muted: light-dark(#555068, #a8a2bb);
+  --accent: var(--accent-arcade);
+  --on-accent: light-dark(#ffffff, #0f0d17);
+  --ok: light-dark(#0e6733, #3ddc84);
+  --err: light-dark(#b00e28, #ff6d86);
+  --fresh: light-dark(#1fae5f, #3ddc84);
+  --shadow: light-dark(0 12px 32px rgb(26 23 38 / 0.14), 0 12px 32px rgb(0 0 0 / 0.6));
+}
+
+:root[data-palette="arcade"][data-hue="0"],
+:root[data-palette="arcade"] [data-hue="0"] {
+  --accent: var(--hue-0);
+}
+
+:root[data-palette="arcade"][data-hue="1"],
+:root[data-palette="arcade"] [data-hue="1"] {
+  --accent: var(--hue-1);
+}
+
+:root[data-palette="arcade"][data-hue="2"],
+:root[data-palette="arcade"] [data-hue="2"] {
+  --accent: var(--hue-2);
+}
+
+:root[data-palette="arcade"][data-hue="3"],
+:root[data-palette="arcade"] [data-hue="3"] {
+  --accent: var(--hue-3);
+}
+
+:root[data-palette="arcade"][data-hue="4"],
+:root[data-palette="arcade"] [data-hue="4"] {
+  --accent: var(--hue-4);
+}
+
+:root[data-palette="arcade"][data-hue="5"],
+:root[data-palette="arcade"] [data-hue="5"] {
+  --accent: var(--hue-5);
+}
+
+:root[data-palette="arcade"][data-hue="6"],
+:root[data-palette="arcade"] [data-hue="6"] {
+  --accent: var(--hue-6);
+}
+
+:root[data-palette="arcade"][data-hue="7"],
+:root[data-palette="arcade"] [data-hue="7"] {
+  --accent: var(--hue-7);
+}
+
+/* The sidebar is where the colours line up. Each section's number takes its
+   hue, and an open section's chapter rule does too. */
+:root[data-palette="arcade"] .nav-group > summary::before {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+:root[data-palette="arcade"] .nav-group > ul {
+  border-left: 2px solid var(--accent);
+}
+
+/* /learn/: each section card takes its hue on its left edge and its number,
+   the same hue as that section's number in the sidebar. */
+:root[data-palette="arcade"] .section-index > li[data-hue] {
+  border-left: 3px solid var(--accent);
+}
+
+:root[data-palette="arcade"] .section-index > li[data-hue]::before {
+  color: var(--accent);
 }
 
 /*
@@ -1850,6 +1987,19 @@ main a.riddle-play {
 
 .palette-dot[data-palette-dot="paper"] {
   background: var(--accent-paper);
+}
+
+.palette-dot[data-palette-dot="washi"] {
+  background: var(--accent-washi);
+}
+
+/* Arcade has no single accent, so its swatch shows the row of hues. */
+.palette-dot[data-palette-dot="arcade"] {
+  background: conic-gradient(
+    var(--hue-0) 0 12.5%, var(--hue-1) 0 25%, var(--hue-2) 0 37.5%,
+    var(--hue-3) 0 50%, var(--hue-4) 0 62.5%, var(--hue-5) 0 75%,
+    var(--hue-6) 0 87.5%, var(--hue-7) 0
+  );
 }
 
 /* ---------- festive decorations ----------

@@ -158,3 +158,20 @@ export const SECTION_TAGS: Record<string, string> = {
 export const TRACK_OF = new Map(
   TRACKS.flatMap((track) => track.sections.map((slug) => [slug, track.title] as const)),
 );
+
+/**
+ * The colour a section wears in the Arcade palette: its place in the table
+ * above, cycled over the eight hues `global.css` defines. Derived rather than
+ * assigned, so a new section gets a colour the moment it gets a row, and
+ * neighbours in the sidebar never share one.
+ *
+ * The attribute this feeds is written on every palette and read by Arcade
+ * only. Undefined for a slug that is not a section, which Astro renders as
+ * no attribute at all.
+ */
+export const ARCADE_HUES = 8;
+const SECTION_ORDER = TRACKS.flatMap((track) => track.sections);
+export function sectionHue(slug: string): number | undefined {
+  const at = SECTION_ORDER.indexOf(slug);
+  return at < 0 ? undefined : at % ARCADE_HUES;
+}
