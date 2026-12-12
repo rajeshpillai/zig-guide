@@ -19,10 +19,11 @@ draw anything, and it runs the full game.
 
 You need Zig master, and not 0.16. The game uses `std.process.Init`,
 `std.Io.Dir`, `std.mem.printSentinel` and `@splat` on arrays. All of these came
-after 0.16. `build.zig.zon` gives the exact minimum version.
+after 0.16. The `translate_c` package, which reads `raylib.h`, needs a recent
+0.18 master. `build.zig.zon` gives the exact minimum version.
 
 ```bash
-zig version    # 0.17.0-dev.1676 or newer
+zig version    # 0.18.0-dev.1746 or newer
 ```
 
 You also need Git and a C compiler. On Debian or Ubuntu, the game also needs the

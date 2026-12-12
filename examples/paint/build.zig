@@ -12,6 +12,7 @@
 //! web/public/apps/paint/, so the page runs exactly what CI built.
 
 const std = @import("std");
+const Translator = @import("translate_c").Translator;
 
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
@@ -157,13 +158,15 @@ fn raylibModule(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.l
         &.{ "GL", "X11", "Xrandr", "Xinerama", "Xi", "Xcursor" };
     for (libs) |name| mod.linkSystemLibrary(name, .{});
 
-    const translated = b.addTranslateC(.{
-        .root_source_file = b.path(raylib_root ++ "/raylib.h"),
+    // translate-c is a package since Zig 0.18 (it was `b.addTranslateC`).
+    // `Translator.linkLibrary` also links raylib into the translated module.
+    const translated: Translator = .init(b, b.dependency("translate_c", .{}), .{
+        .c_source_file = b.path(raylib_root ++ "/raylib.h"),
         .target = target,
         .optimize = optimize,
         .link_libc = true,
     });
-    const rl = translated.createModule();
-    rl.linkLibrary(lib);
+    const rl = translated.mod;
+    translated.linkLibrary(lib);
     return rl;
 }

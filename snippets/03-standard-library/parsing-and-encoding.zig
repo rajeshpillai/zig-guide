@@ -26,7 +26,7 @@ test "parse failures are errors, not zeros" {
 test "parseFloat" {
     try expect(try std.fmt.parseFloat(f64, "3.25") == 3.25);
     try expect(try std.fmt.parseFloat(f64, "-1e-3") == -0.001);
-    try expect(std.math.isInf(try std.fmt.parseFloat(f32, "inf")));
+    try expect(std.math.float.isInf(try std.fmt.parseFloat(f32, "inf")));
 }
 
 test "hex" {

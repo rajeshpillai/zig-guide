@@ -140,7 +140,7 @@ pub fn targetLane(w: *const sim.World) u8 {
     const view = look(w);
 
     var best: ?u8 = null;
-    var best_cost: f32 = std.math.floatMax(f32);
+    var best_cost: f32 = std.math.float.max(f32);
 
     for (0..config.lane_count) |i| {
         const lane: u8 = @intCast(i);

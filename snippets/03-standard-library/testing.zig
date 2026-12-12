@@ -36,7 +36,7 @@ test "floats compare within a tolerance" {
     const third: f64 = 1.0 / 3.0;
     // Never use == on calculated floats. Give the tolerance that you accept.
     try std.testing.expectApproxEqAbs(0.333, third, 0.001);
-    try std.testing.expectApproxEqRel(1.0, third * 3.0, std.math.floatEps(f64));
+    try std.testing.expectApproxEqRel(1.0, third * 3.0, std.math.float.epsilon(f64));
 }
 
 const Config = struct {

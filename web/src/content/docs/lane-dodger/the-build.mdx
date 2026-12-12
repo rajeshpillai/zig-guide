@@ -119,20 +119,34 @@ libasound, and it is silent when no device exists.
 ### 4. Change `raylib.h` into a Zig module
 
 The language does not have `@cImport` now. C headers now come through a build
-step.
+step. On Zig 0.18 the step is the official `translate_c` package. Add it to
+`build.zig.zon` once:
+
+```bash
+zig fetch --save git+https://codeberg.org/ziglang/translate-c
+```
 
 ```zig
-const translated = b.addTranslateC(.{
-    .root_source_file = b.path("vendor/raylib/src/raylib.h"),
+const Translator = @import("translate_c").Translator;
+
+// inside the function that builds raylib:
+const translated: Translator = .init(b, b.dependency("translate_c", .{}), .{
+    .c_source_file = b.path("vendor/raylib/src/raylib.h"),
     .target = target,
     .optimize = optimize,
     .link_libc = true,
 });
-const rl = translated.createModule();
-rl.linkLibrary(lib);
+const rl = translated.mod;
+translated.linkLibrary(lib);
 
 exe_mod.addImport("rl", rl);
 ```
+
+This step is a package, and step 2 says not to declare raylib as one. The risk
+is the same: the build script of the package must compile on your Zig. The
+owner is different. The Zig project keeps translate-c and changes it when
+master changes. Pin a commit, and read its `minimum_zig_version` before you
+move the pin.
 
 ### 5. Use it
 

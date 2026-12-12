@@ -1,4 +1,5 @@
 const std = @import("std");
+const Translator = @import("translate_c").Translator;
 
 /// The C sources of raylib. `fetch-raylib.sh` vendors them at a pinned commit.
 const raylib_root = "vendor/raylib/src";
@@ -381,8 +382,10 @@ fn raylibModule(
         }
     }
 
-    const translated = b.addTranslateC(.{
-        .root_source_file = b.path(raylib_root ++ "/raylib.h"),
+    // translate-c is a package since Zig 0.18 (it was `b.addTranslateC`).
+    // `Translator.linkLibrary` also links raylib into the translated module.
+    const translated: Translator = .init(b, b.dependency("translate_c", .{}), .{
+        .c_source_file = b.path(raylib_root ++ "/raylib.h"),
         .target = target,
         .optimize = optimize,
         .link_libc = true,
@@ -392,7 +395,7 @@ fn raylibModule(
             &.{ sdk, "upstream", "emscripten", "cache", "sysroot", "include" },
         ) });
     }
-    const rl = translated.createModule();
-    rl.linkLibrary(lib);
+    const rl = translated.mod;
+    translated.linkLibrary(lib);
     return .{ .module = rl, .lib = lib };
 }

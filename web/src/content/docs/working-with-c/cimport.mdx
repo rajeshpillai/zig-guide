@@ -1,7 +1,7 @@
 ---
 title: Import C
 seoTitle: "Zig translate-c: Importing C Headers After @cImport"
-seoDescription: "@cImport is no longer in Zig. C headers now come from b.addTranslateC in the build, as a normal module. The build wiring, and what does not translate."
+seoDescription: "@cImport is no longer in Zig, and on 0.18 b.addTranslateC is gone too. C headers come from the official translate_c package in the build, as a normal module. The build wiring, and what does not translate."
 description: "translate-c, and calling C without bindings."
 section: Working with C
 order: 83
@@ -13,7 +13,8 @@ Zig reads C headers directly. You do not need a binding generator, and you
 do not maintain an intermediate `.zig` file.
 
 The change is the place where Zig reads the header. Before, a builtin in your
-source read the header. Now a step in your build reads the header.
+source read the header. Now a step in your build reads the header, and on Zig
+0.18 that step comes from a package.
 
 ## `@cImport` is gone
 
@@ -32,8 +33,8 @@ On current Zig, the line fails with
 `error: invalid builtin function: '@cImport'`. `@cInclude` and `@cDefine` are
 also removed.
 
-Headers now come from `b.addTranslateC`, which makes an ordinary Zig module.
-Import the module by the name that you gave to it:
+Headers now come from a translate-c step in the build, which makes an
+ordinary Zig module. Import the module by the name that you gave to it:
 
 <Playground
   name="05-working-with-c.libc-from-zig"
@@ -52,10 +53,27 @@ headers, write one header that includes them:
 #include <string.h>
 ```
 
+## translate-c is a package
+
+On Zig 0.17, the step was `b.addTranslateC`, a method of `std.Build`. On 0.18
+master (December 2026) that method is gone from std. C translation is now the
+package `translate_c`, which the Zig project keeps on Codeberg. Add it to
+`build.zig.zon` once:
+
+```bash
+zig fetch --save git+https://codeberg.org/ziglang/translate-c
+```
+
+The package needs a recent master. Read its `minimum_zig_version` before you
+pin a commit. Then the build uses its `Translator`:
+
 ```zig
 // build.zig
-const translate = b.addTranslateC(.{
-    .root_source_file = b.path("src/c.h"),
+const Translator = @import("translate_c").Translator;
+
+// inside build():
+const translate: Translator = .init(b, b.dependency("translate_c", .{}), .{
+    .c_source_file = b.path("src/c.h"),
     .target = target,
     .optimize = optimize,
     .link_libc = true,
@@ -64,8 +82,12 @@ translate.defineCMacro("_GNU_SOURCE", null);
 ```
 
 `defineCMacro` replaces `@cDefine`. A `null` value means a macro without a
-value. Then `translate.createModule()` gives the module. Give that module to
-the code that needs it.
+value. The module is the field `translate.mod`. Give that module to the code
+that needs it. Code from 0.17 has three differences:
+
+- `b.addTranslateC(.{...})` becomes `Translator.init(b, dependency, .{...})`.
+- The option `.root_source_file` becomes `.c_source_file`.
+- `translate.createModule()` becomes the field `translate.mod`.
 
 The extra step has an advantage. The build now caches and configures a C
 import like all other dependencies. The build does not translate the header
@@ -78,8 +100,15 @@ There are three separate jobs, in three places.
 The translate step must find the headers:
 
 ```zig
+const translate: Translator = .init(b, b.dependency("translate_c", .{}), .{
+    .c_source_file = b.path("src/c.h"),
+    .target = target,
+    .optimize = optimize,
+    // Finds the headers of the library, and links the library into
+    // `translate.mod`.
+    .link_system_libs = &.{.{ .name = "sqlite3" }},
+});
 translate.addIncludePath(b.path("vendor/include"));
-translate.linkSystemLibrary("sqlite3", .{});
 ```
 
 The module that calls the C code needs libc and the compiled C code:
@@ -90,10 +119,13 @@ const module = b.createModule(.{
     .target = target,
     .optimize = optimize,
     .link_libc = true,
-    .imports = &.{.{ .name = "c", .module = translate.createModule() }},
+    .imports = &.{.{ .name = "c", .module = translate.mod }},
 });
-module.linkSystemLibrary("sqlite3", .{});
 ```
+
+The module links `sqlite3` because it imports `translate.mod`, and
+`translate.mod` links the library. With `b.addTranslateC`, the module needed its
+own `linkSystemLibrary` call.
 
 Or compile the C code yourself. Zig includes a C compiler. Thus you can copy
 the source files of a dependency into your project:
@@ -150,9 +182,12 @@ build below by hand. This repo makes the same steps from a marker on the
 snippet.
 
 ```zig
-// build.zig
-const translate = b.addTranslateC(.{
-    .root_source_file = b.path("vendor/calc.h"),
+// build.zig, with translate_c in build.zig.zon
+const Translator = @import("translate_c").Translator;
+
+// inside build():
+const translate: Translator = .init(b, b.dependency("translate_c", .{}), .{
+    .c_source_file = b.path("vendor/calc.h"),
     .target = target,
     .optimize = optimize,
     .link_libc = true,
@@ -165,7 +200,7 @@ const exe = b.addExecutable(.{
         .target = target,
         .optimize = optimize,
         .link_libc = true,
-        .imports = &.{.{ .name = "c", .module = translate.createModule() }},
+        .imports = &.{.{ .name = "c", .module = translate.mod }},
     }),
 });
 exe.root_module.addCSourceFile(.{ .file = b.path("vendor/calc.c") });
@@ -183,7 +218,7 @@ one job, the failure is different from the failure for the other job:
 ```
  vendor/calc.h
        │
-       │ addTranslateC reads it, once, as a build step
+       │ translate-c reads it, once, as a build step
        ▼
    module "c"
        │
@@ -209,11 +244,10 @@ understand than the other error, so learn to recognise it. The line does not
 come from memory. When the C file is removed from the snippet above, the build gives exactly
 that line.
 
-To use a system library in place of the vendored file, change two lines:
-
-- `linkSystemLibrary("sqlite3", .{})` on the translate step, so that the
-  translate step finds the header.
-- The same call on the module, so that the build links the library.
+To use a system library in place of the vendored file, add one option to
+the translate step: `.link_system_libs = &.{.{ .name = "sqlite3" }}`. The
+translate step then finds the header, and each module that imports
+`translate.mod` links the library.
 
 ## What translates and what does not
 
@@ -222,9 +256,16 @@ Types, functions and simple `#define` constants translate correctly.
 semantics, and Zig cannot always give them a meaning. If you need a
 function-like macro, write it again in Zig.
 
-The command `zig translate-c header.h` still exists. It prints exactly what
-the build step makes. To see the result for a given header, this command is
-the fastest method.
+The command `zig translate-c header.h` is gone with the build method. On 0.18
+it prints only `C translation has moved to an (official) external package.` To
+see what the package makes for a header, install its output file and read it:
+
+```zig
+const out = b.addInstallFile(translate.output_file, "c.zig");
+b.getInstallStep().dependOn(&out.step);
+```
+
+After `zig build`, the translation is in `zig-out/c.zig`.
 
 ## Strings
 

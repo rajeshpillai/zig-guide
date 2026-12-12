@@ -486,7 +486,7 @@ test "the first row is never close enough to be unavoidable" {
         // before the first block is level with the player, in any lane.
         var ticks: usize = 0;
         while (w.entities.live == 0) : (ticks += 1) w.step(.none);
-        var nearest: f32 = std.math.floatMax(f32);
+        var nearest: f32 = std.math.float.max(f32);
         var it = w.entities.iterator();
         while (it.next()) |entry| nearest = @min(nearest, config.player_y - entry.value.y);
         const seconds = nearest / w.speed();

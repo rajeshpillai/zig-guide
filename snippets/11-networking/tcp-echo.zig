@@ -15,7 +15,8 @@ fn serve(server: *std.Io.net.Server, io: std.Io) void {
     const line = reader.interface.takeDelimiterExclusive('\n') catch return;
 
     var upper_buf: [256]u8 = undefined;
-    const upper = std.ascii.upperString(&upper_buf, line);
+    const upper = upper_buf[0..line.len];
+    std.ascii.upperString(upper, line);
 
     var write_buf: [256]u8 = undefined;
     var writer = conn.writer(io, &write_buf);

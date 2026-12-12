@@ -33,7 +33,7 @@ Zig calls C directly, thus you do not have to install a binding layer. The work 
 
 If you come from an older tutorial, the first line does not compile. Before, Zig translated C headers inline with `@cImport` and `@cInclude`. Zig removed that builtin.
 
-Now headers come through a step of the build system, `b.addTranslateC`. This step makes a usual Zig module that you import by name.
+Now headers come through a translate-c step of the build system. This step makes a usual Zig module that you import by name. On Zig 0.17 the step was `b.addTranslateC`. On 0.18 it comes from the official `translate_c` package, and [Import C](/learn/working-with-c/cimport/) shows the build code.
 
 The `build.zig` of this guide does this from a marker on the snippet:
 

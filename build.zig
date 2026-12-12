@@ -9,6 +9,7 @@
 //! which is the same interface the browser playground implements.
 
 const std = @import("std");
+const Translator = @import("translate_c").Translator;
 
 const snippets_root = "snippets";
 const docs_root = "web/src/content/docs";
@@ -130,21 +131,26 @@ pub fn build(b: *std.Build) void {
         // own C rather than naming a system library.
         const chapter_dir = b.path(b.pathJoin(&.{ snippets_root, snippet.chapter }));
         if (snippet.link_libs.len > 0 or snippet.c_includes.len > 0) {
-            // @cImport was removed from the language on Zig master; C headers
-            // now come through a build-system translate-c step. We synthesize a
+            // @cImport was removed from the language, and on 0.18 master
+            // `b.addTranslateC` left std too: translate-c is now the
+            // `translate_c` package, pinned in build.zig.zon. We synthesize a
             // header that includes the requested C headers, translate it, and
             // hand the snippet the result as `@import("c")`.
-            const translate = b.addTranslateC(.{
-                .root_source_file = cImportHeader(b, snippet.link_libs, snippet.c_includes),
+            const libs = b.allocator.alloc(Translator.LinkSystemLib, snippet.link_libs.len) catch @panic("OOM");
+            for (libs, snippet.link_libs) |*out, lib| out.* = .{ .name = lib };
+            const translate: Translator = .init(b, b.dependency("translate_c", .{}), .{
+                .c_source_file = cImportHeader(b, snippet.link_libs, snippet.c_includes),
                 .target = b.graph.host,
                 .optimize = optimize,
                 .link_libc = true,
+                // Also links each library into the translated module, so the
+                // snippet that imports it links them too.
+                .link_system_libs = libs,
             });
             // So a vendored header resolves as `#include <calc.h>`. A system
             // header is unaffected: no chapter directory holds one.
             translate.addIncludePath(chapter_dir);
-            for (snippet.link_libs) |lib| translate.linkSystemLibrary(lib, .{});
-            module.addImport("c", translate.createModule());
+            module.addImport("c", translate.mod);
         }
         for (snippet.c_sources) |c_file| {
             // Zig ships a C compiler, so a snippet can vendor the C it calls
@@ -416,7 +422,7 @@ fn hasMarker(source: []const u8, marker: []const u8) bool {
 /// Walk `root` and classify every `.zig` file found.
 fn collect(b: *std.Build, root: []const u8, out: *std.ArrayList(Snippet)) !void {
     const io = b.graph.io;
-    const build_root = b.root.root_dir.handle;
+    const build_root = b.root().root_dir.handle;
 
     // Discovering snippets by directory listing is exactly the kind of side
     // effect the configuration cache cannot track: without this, adding or
@@ -530,7 +536,7 @@ fn collect(b: *std.Build, root: []const u8, out: *std.ArrayList(Snippet)) !void 
 /// naming the current one is stale in exactly the way a snippet would be.
 fn collectFiles(b: *std.Build, root: []const u8, extension: []const u8, out: *std.ArrayList([]const u8)) !void {
     const io = b.graph.io;
-    const build_root = b.root.root_dir.handle;
+    const build_root = b.root().root_dir.handle;
 
     // Same reason as `collect`: a directory listing is a side effect the
     // configuration cache cannot track, so a new chapter would go unscanned.
@@ -615,12 +621,12 @@ fn replaceExt(b: *std.Build, path: []const u8) []const u8 {
 }
 
 fn fileExists(b: *std.Build, rel: []const u8) bool {
-    b.root.root_dir.handle.access(b.graph.io, rel, .{}) catch return false;
+    b.root().root_dir.handle.access(b.graph.io, rel, .{}) catch return false;
     return true;
 }
 
 fn readFile(b: *std.Build, rel: []const u8) []const u8 {
-    return b.root.root_dir.handle.readFileAlloc(
+    return b.root().root_dir.handle.readFileAlloc(
         b.graph.io,
         rel,
         b.allocator,

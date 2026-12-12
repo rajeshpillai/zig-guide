@@ -23,7 +23,9 @@ fn parse(line: []const u8) !Command {
 
     var lower: [16]u8 = undefined;
     if (word.len > lower.len) return error.UnknownCommand;
-    const verb = std.meta.stringToEnum(Verb, std.ascii.lowerString(lower[0..word.len], word)) orelse
+    const lowered = lower[0..word.len];
+    std.ascii.lowerString(lowered, word);
+    const verb = std.meta.stringToEnum(Verb, lowered) orelse
         return error.UnknownCommand;
 
     var cmd: Command = .{ .verb = verb };

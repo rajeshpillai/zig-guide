@@ -221,7 +221,7 @@ test "a repeated sample adds no dab and does not divide by zero" {
     var s = Stroke.begin(.{}, .{ .x = 5, .y = 5 }, &rec);
     s.move(.{ .x = 5, .y = 5 }, &rec);
     try std.testing.expectEqual(@as(usize, 1), rec.len);
-    try std.testing.expect(!std.math.isNan(s.carry));
+    try std.testing.expect(!std.math.float.isNan(s.carry));
 }
 
 test "smoothing moves a quarter of the way" {

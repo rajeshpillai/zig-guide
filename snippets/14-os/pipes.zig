@@ -21,7 +21,8 @@ pub fn main(init: std.process.Init) !void {
 
         while (try reader.interface.takeDelimiter('\n')) |line| {
             var upper: [64]u8 = undefined;
-            const shouted = std.ascii.upperString(upper[0..line.len], line);
+            const shouted = upper[0..line.len];
+            std.ascii.upperString(shouted, line);
             try writer.interface.print("{s}\n", .{shouted});
         }
         try writer.interface.flush();

@@ -41,7 +41,7 @@ test "comptime_float is f128, not magic" {
 test "special values" {
     const inf = std.math.inf(f32);
     const nan = std.math.nan(f32);
-    try expect(std.math.isInf(inf));
-    try expect(std.math.isNan(nan));
+    try expect(std.math.float.isInf(inf));
+    try expect(std.math.float.isNan(nan));
     try expect(nan != nan); // NaN is not equal to itself
 }

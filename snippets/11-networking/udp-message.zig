@@ -42,7 +42,8 @@ pub fn main(init: std.process.Init) !void {
     // receiver knows only the address in the packet about the sender. The
     // receiver needs no more data.
     var upper_buf: [256]u8 = undefined;
-    const reply = std.ascii.upperString(&upper_buf, second.data);
+    const reply = upper_buf[0..second.data.len];
+    std.ascii.upperString(reply, second.data);
     try receiver.send(io, &second.from, reply);
 
     var reply_buf: [256]u8 = undefined;

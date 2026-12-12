@@ -35,7 +35,7 @@ Never compare calculated floats with `==`. Use one of these assertions:
 - `expectApproxEqAbs` takes an absolute tolerance, for values near a known magnitude.
 - `expectApproxEqRel` takes a relative tolerance.
 
-`std.math.floatEps(f64)` is the natural limit for "as close as the type permits."
+`std.math.float.epsilon(f64)` is the natural limit for "as close as the type permits." Before Zig 0.18 the name was `std.math.floatEps`. The old name is now deprecated, with `isNan`, `isInf` and the other float helpers, which also moved into `std.math.float`.
 
 ## expectEqualDeep for structures
 

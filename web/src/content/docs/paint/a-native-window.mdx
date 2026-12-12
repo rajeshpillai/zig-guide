@@ -31,7 +31,7 @@ This is the full raylib build:
 
 <PaintSource file="build.zig" decl="raylibModule" />
 
-`addTranslateC` reads `raylib.h` and changes it into a Zig module. Then the front end calls `rl.InitWindow`, `rl.DrawTexture` and the other functions as Zig functions.
+The `Translator` from the `translate_c` package reads `raylib.h` and changes it into a Zig module. The package is in `build.zig.zon`. On Zig 0.17 this step was `b.addTranslateC`. Then the front end calls `rl.InitWindow`, `rl.DrawTexture` and the other functions as Zig functions.
 
 A paint program makes no sound and loads no 3D models. Thus two macros turn off the audio and model modules. Five C files remain.
 

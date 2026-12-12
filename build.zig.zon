@@ -2,8 +2,13 @@
     .name = .zig_guide,
     .version = "0.1.0",
     .fingerprint = 0xf3551e14befcf8b7,
-    .minimum_zig_version = "0.16.0",
-    .dependencies = .{},
+    .minimum_zig_version = "0.18.0-dev.1746+fe2027061",
+    .dependencies = .{
+        .translate_c = .{
+            .url = "git+https://codeberg.org/ziglang/translate-c#5a430f45aab7827ee70e6b521973e10a5587e2dd",
+            .hash = "translate_c-3.0.0-dev.4-Q_BUWhNrBwAOLAJCrS9NcYuoWH5OOwXPrc-KSyC4uYEZ",
+        },
+    },
     .paths = .{
         "build.zig",
         "build.zig.zon",

@@ -85,7 +85,7 @@ pub const Brush = struct {
 };
 
 fn fix(value: f32, default: f32, low: f32, high: f32) f32 {
-    if (std.math.isNan(value)) return default;
+    if (std.math.float.isNan(value)) return default;
     return std.math.clamp(value, low, high);
 }
 

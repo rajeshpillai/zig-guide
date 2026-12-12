@@ -35,7 +35,8 @@ pub fn main(init: std.process.Init) !void {
     var lower_buf: [64]u8 = undefined;
     var words = std.mem.tokenizeAny(u8, text, " \n\t.,!?");
     while (words.next()) |raw| {
-        const word = std.ascii.lowerString(&lower_buf, raw);
+        const word = lower_buf[0..raw.len];
+        std.ascii.lowerString(word, raw);
         const entry = try counts.getOrPut(gpa, word);
         if (!entry.found_existing) {
             // `word` is in a buffer that the loop uses again. Thus keys must own their bytes.
